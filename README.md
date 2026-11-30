@@ -1,5 +1,8 @@
+![AVERIIC SYSTEMS](assets/banner.png)
+
 # Entrofield
 
+**AVERIIC SYSTEMS — Systems engineering and research, Brisbane, Australia.**
 **Author:** Jonathan M. M. Kayomba
 **Version:** 1.1.0
 
