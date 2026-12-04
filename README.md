@@ -1,4 +1,5 @@
 ![AVERIIC SYSTEMS](assets/banner.png)
+[![M8ven Score](https://m8ven.ai/badge/mcp/shangosystems-entrofield-cpany6?v=3cd5db8772562de7414e07f572a6ee48)](https://m8ven.ai/mcp/shangosystems-entrofield-cpany6?s=readme)
 
 # Entrofield
 
