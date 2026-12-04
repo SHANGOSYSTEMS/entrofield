@@ -1384,6 +1384,7 @@ class MCPServer:
                     {
                         "name": "entrofield_join",
                         "description": "Register a participant (search team member, subject, search manager, or assessor) in the training simulation. Call this before entrofield_execute_action. Pre-SAR role names (SEEKER/HIDER/COMMANDER/OBSERVER) are accepted as aliases.",
+                        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -1397,6 +1398,7 @@ class MCPServer:
                     {
                         "name": "entrofield_register",
                         "description": "Alias of entrofield_join: register a participant in the training simulation.",
+                        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -1410,6 +1412,7 @@ class MCPServer:
                     {
                         "name": "entrofield_execute_action",
                         "description": "Queue a search-tasking action (RELOCATE, SWEEP, SHELTER, TIME_MARK, COMMIT_LOCATION, CORDON). Pre-SAR names (MOVE, SEE, HIDE, CLOCK, COMMIT, LOCK) are accepted as aliases. target_node_id is required only for RELOCATE, SWEEP and CORDON.",
+                        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -1426,6 +1429,7 @@ class MCPServer:
                     {
                         "name": "entrofield_simulate_step",
                         "description": "Advance the training simulation by N ticks.",
+                        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
                             "type": "object",
                             "properties": {"ticks": {"type": "integer", "minimum": 1, "maximum": 100}},
@@ -1434,6 +1438,7 @@ class MCPServer:
                     {
                         "name": "entrofield_query_subgraph",
                         "description": "Inspect a node's adjacency, visibility, noise, and cordon status.",
+                        "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
                         "inputSchema": {
                             "type": "object",
                             "properties": {"node_id": {"type": "string"}},
@@ -1443,6 +1448,7 @@ class MCPServer:
                     {
                         "name": "entrofield_node_checkin",
                         "description": "Cordon a node: acquire or refresh an exclusive lock lease on a graph vertex. TTL is measured in ticks (ttl_ticks is canonical; ttl_seconds is a legacy alias with the same meaning).",
+                        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -1458,6 +1464,7 @@ class MCPServer:
                     {
                         "name": "entrofield_lifecycle",
                         "description": "Control the exercise lifecycle: start, pause, resume, or end the exercise.",
+                        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -1470,6 +1477,7 @@ class MCPServer:
                     {
                         "name": "entrofield_scenario",
                         "description": "Reset the exercise with a scenario: seed, subject behaviour profile (stationary, sheltering, wandering, evasive) and POD (0-1, training default 0.50).",
+                        "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": True, "openWorldHint": False},
                         "inputSchema": {
                             "type": "object",
                             "properties": {
