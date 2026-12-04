@@ -187,6 +187,84 @@ class TestMCP(unittest.TestCase):
         self.assertEqual(payload["total_nodes"], 320)
         self.assertEqual(payload["phase"], "SETUP")
 
+    def test_tools_list_declares_annotations(self):
+        mcp = MCPServer(fresh_engine())
+        tools = mcp.handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
+        hints = {"readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"}
+        by_name = {t["name"]: t for t in tools["result"]["tools"]}
+        self.assertEqual(len(by_name), 8)
+        for name, tool in by_name.items():
+            self.assertIn("annotations", tool, name)
+            self.assertEqual(set(tool["annotations"]), hints, name)
+            self.assertFalse(tool["annotations"]["openWorldHint"], name)
+        self.assertTrue(by_name["entrofield_query_subgraph"]["annotations"]["readOnlyHint"])
+        self.assertTrue(by_name["entrofield_scenario"]["annotations"]["destructiveHint"])
+
+    def test_lifecycle_tool_via_mcp(self):
+        engine = fresh_engine()
+        mcp = MCPServer(engine)
+
+        def call(action, **extra):
+            resp = mcp.handle_rpc({
+                "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                "params": {"name": "entrofield_lifecycle",
+                           "arguments": {"action": action, **extra}},
+            })
+            return resp
+
+        result = json.loads(call("start")["result"]["content"][0]["text"])
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["phase"], "RUNNING")
+        self.assertEqual(engine.phase, "RUNNING")
+
+        result = json.loads(call("pause")["result"]["content"][0]["text"])
+        self.assertTrue(result["ok"])
+        self.assertEqual(engine.phase, "PAUSED")
+
+        result = json.loads(call("resume")["result"]["content"][0]["text"])
+        self.assertTrue(result["ok"])
+        self.assertEqual(engine.phase, "RUNNING")
+
+        result = json.loads(call("end", reason="test complete")["result"]["content"][0]["text"])
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["phase"], "ENDED")
+        self.assertEqual(engine.phase, "ENDED")
+        self.assertEqual(engine.end_reason, "test complete")
+
+        resp = call("explode")
+        self.assertIn("error", resp)
+        self.assertEqual(resp["error"]["code"], -32602)
+
+    def test_scenario_tool_via_mcp(self):
+        engine = fresh_engine()
+        mcp = MCPServer(engine)
+        mcp.handle_rpc({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "entrofield_join",
+                       "arguments": {"player_id": "s1", "role": "SEARCHER"}},
+        })
+        mcp.handle_rpc({
+            "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+            "params": {"name": "entrofield_simulate_step", "arguments": {"ticks": 3}},
+        })
+        self.assertEqual(engine.tick, 3)
+        self.assertIn("s1", engine.players)
+
+        resp = mcp.handle_rpc({
+            "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+            "params": {"name": "entrofield_scenario",
+                       "arguments": {"seed": 7, "subject_profile": "wandering", "pod": 0.5}},
+        })
+        result = json.loads(resp["result"]["content"][0]["text"])
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["seed"], 7)
+        self.assertEqual(result["subject_profile"], "wandering")
+        # The reset wiped the running exercise: no players, clock back to 0.
+        self.assertEqual(engine.tick, 0)
+        self.assertEqual(engine.players, {})
+        self.assertEqual(engine.phase, "SETUP")
+        self.assertEqual(engine.subject_profile, "wandering")
+
 
 class TestDegreeCaps(unittest.TestCase):
     def test_no_node_exceeds_zone_cap(self):
