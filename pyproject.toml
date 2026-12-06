@@ -16,9 +16,9 @@ requires-python = ">=3.10"
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/SHANGOSYSTEMS/entrofield"
-Repository = "https://github.com/SHANGOSYSTEMS/entrofield"
-Publisher = "https://github.com/SHANGOSYSTEMS"
+Homepage = "https://github.com/averiicsystemshub/ENTROFIELD"
+Repository = "https://github.com/averiicsystemshub/ENTROFIELD"
+Publisher = "https://github.com/averiicsystemshub"
 
 [tool.setuptools]
 py-modules = ["entrofield"]

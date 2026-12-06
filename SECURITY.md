@@ -1,6 +1,6 @@
 # Security — Entrofield
 
-**Publisher:** AVERIIC SYSTEMS (SHANGOSYSTEMS)
+**Publisher:** AVERIIC SYSTEMS (averiicsystemshub)
 **Contact for security reports:** averiicsystems@gmail.com
 
 ## Deployment model and trust boundary

@@ -1,6 +1,6 @@
 # Privacy Policy — Entrofield
 
-**Publisher:** AVERIIC SYSTEMS (SHANGOSYSTEMS)
+**Publisher:** AVERIIC SYSTEMS (averiicsystemshub)
 **Author:** Jonathan M. M. Kayomba
 **Contact:** averiicsystems@gmail.com
 **Effective:** 6 December 2026 — Entrofield v1.2.0
@@ -59,4 +59,4 @@ user, of any age.
 ## Changes
 
 Changes to this policy will be published in this file in the project
-repository: https://github.com/SHANGOSYSTEMS/entrofield
+repository: https://github.com/averiicsystemshub/ENTROFIELD
