@@ -10,7 +10,7 @@ Entrofield is a search-theory training simulator for land/wilderness search and 
 
 It models search under controlled uncertainty on a 320-node dual-layer graph. A simulated missing person (the SUBJECT) behaves according to the scenario profile — stationary by default, or sheltering, wandering, or evasive (training stressor) — while search teams and a search manager use sweeps and cordons to narrow the area where the subject may be.
 
-Entrofield was formerly known as DLIPS. The name changed on 27 November 2026; the system is unchanged in substance. On 28 November 2026 the public language, role and action names, and demo labels were shifted to SAR search-theory training language. The pre-SAR names (SEEKER, HIDER, COMMANDER, OBSERVER; MOVE, SEE, HIDE, CLOCK, COMMIT, LOCK) are still accepted as aliases and normalised to the SAR names on input.
+On 28 November 2026 the public language, role and action names, and demo labels were shifted to SAR search-theory training language. The pre-SAR names (SEEKER, HIDER, COMMANDER, OBSERVER; MOVE, SEE, HIDE, CLOCK, COMMIT, LOCK) are still accepted as aliases and normalised to the SAR names on input.
 
 ## What this is / is not
 

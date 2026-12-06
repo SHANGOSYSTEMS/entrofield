@@ -3,9 +3,6 @@ Entrofield — Unified Core Simulation Engine, AIP Gateway & MCP Server
 Author: Jonathan M. M. Kayomba
 Version: 1.2.0 (M8ven findings pass: isolated MCP tool handlers, C2B session authorization, privacy/security documentation, publisher manifests)
 
-Formerly known as DLIPS. The name Entrofield is the official name
-for this work as of 27 November 2026.
-
 Changes in 1.1.0 (local prototype only, 28 November 2026):
 - Cooper POA update implemented: a sweep multiplies POA inside its
   radius by (1 - POD) and renormalises, instead of clearing it to zero.
@@ -31,9 +28,6 @@ Changes in 1.1.0 (local prototype only, 28 November 2026):
   served by server.py. No CDN, no external assets, no Node at run time.
 
 
-Formerly known as DLIPS. The name Entrofield is the official name
-for this work as of 27 November 2026.
-
 Entrofield is a search-theory training simulator for land/wilderness
 search and rescue (SAR), built on dual-layer graph spatial logic. It
 models search under controlled uncertainty: a simulated missing person
@@ -48,9 +42,9 @@ Architecture:
                           and Shannon entropy (search uncertainty,
                           secondary readout only).
 2. AIPGateway           : In-process incident interface
-                          (packets labelled ENTROFIELD-AIP/1.0, formerly
-                          DLIPS-AIP/1.0; an in-process interface, not a
-                          published protocol) packet validator, action
+                          (packets labelled ENTROFIELD-AIP/1.0; an
+                          in-process interface, not a published protocol)
+                          packet validator, action
                           dispatcher, and STATE_DELTA generator
                           (changed nodes only, plain JSON).
 3. MCPServer            : Model Context Protocol (JSON-RPC 2.0) server
@@ -1187,10 +1181,6 @@ class EntrofieldCoreEngine:
         }
 
 
-# Backwards-compatible alias for the former name (DLIPS).
-DLIPSCoreEngine = EntrofieldCoreEngine
-
-
 # ==============================================================================
 # 3. APPLICATION INTERFACE PROTOCOL (AIP) GATEWAY
 # ==============================================================================
@@ -1200,9 +1190,9 @@ class AIPGateway:
     In-process incident interface for external engines (Unity, Web, Native).
     Validates packet schema and dispatches actions to the engine.
 
-    Packets carry the label "ENTROFIELD-AIP/1.0" (formerly DLIPS-AIP/1.0)
-    for compatibility. That label is an in-process interface marker, not a
-    published protocol. There is no role-scoped filtering: any caller can
+    Packets carry the label "ENTROFIELD-AIP/1.0". That label is an
+    in-process interface marker, not a published protocol. There is no
+    role-scoped filtering: any caller can
     read the full topology and POA field and queue actions for any agent.
     """
 
