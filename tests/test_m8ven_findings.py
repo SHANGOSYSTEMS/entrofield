@@ -70,10 +70,10 @@ class TestPrivacyAndIdentityFiles(unittest.TestCase):
 
     def test_publisher_identity_manifests_exist(self):
         pyproject = (ROOT / "pyproject.toml").read_text()
-        self.assertIn("github.com/SHANGOSYSTEMS/entrofield", pyproject)
+        self.assertIn("github.com/averiicsystemshub/ENTROFIELD", pyproject)
         server = json.loads((ROOT / "server.json").read_text())
-        self.assertEqual(server["name"], "io.github.SHANGOSYSTEMS/entrofield")
-        self.assertIn("SHANGOSYSTEMS/entrofield", server["repository"]["url"])
+        self.assertEqual(server["name"], "io.github.averiicsystemshub/ENTROFIELD")
+        self.assertIn("averiicsystemshub/ENTROFIELD", server["repository"]["url"])
 
 
 class TestAuthentication(unittest.TestCase):
