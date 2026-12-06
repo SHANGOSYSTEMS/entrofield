@@ -1,4 +1,4 @@
-/* Entrofield play dashboard — React component.
+/* ENTROFIELD play dashboard — React component.
  *
  * Serious, clear, full-depth training tool. Not a game and not a joke:
  * the full search-theory model is preserved and shown — POA, POD,
@@ -284,7 +284,7 @@ export function EntrofieldDashboard() {
       <div style={{ background: "#7a1f1f", color: "#fff", padding: "10px 14px", borderRadius: 8, fontWeight: 700 }}>
         TRAINING ONLY — not for live incidents · not validated · not operational
       </div>
-      <h1 style={{ margin: "12px 0 2px" }}>Entrofield — play dashboard</h1>
+      <h1 style={{ margin: "12px 0 2px" }}>ENTROFIELD — play dashboard</h1>
       <p style={{ margin: "0 0 12px", color: "#444" }}>
         Search-theory training on a 320-node map. Find the missing person by searching where the
         probability is highest. The subject's location is never shown — only the probability field.
@@ -516,7 +516,7 @@ export function EntrofieldDashboard() {
         </>
       )}
       <p style={{ color: "#666", fontSize: 13, marginTop: 16 }}>
-        Entrofield 1.1.0 local play prototype · 320 nodes · 650 edges · seed {state?.seed ?? 42} ·
+        ENTROFIELD 1.1.0 local play prototype · 320 nodes · 650 edges · seed {state?.seed ?? 42} ·
         Python standard library only · No account, no data leaves your network.
       </p>
     </div>
