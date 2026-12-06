@@ -1,7 +1,7 @@
 """
 ENTROFIELD — Unified Core Simulation Engine, AIP Gateway & MCP Server
 Author: Jonathan M. M. Kayomba
-Version: 1.2.0 (M8ven findings pass: isolated MCP tool handlers, C2B session authorization, privacy/security documentation, publisher manifests)
+Version: 1.2.1 (M8ven findings pass: isolated MCP tool handlers, C2B session authorization, privacy/security documentation, publisher manifests)
 
 Changes in 1.1.0 (local prototype only, 28 November 2026):
 - Cooper POA update implemented: a sweep multiplies POA inside its
@@ -1363,7 +1363,7 @@ class MCPServer:
             version = client_version if isinstance(client_version, str) and client_version in MCP_PROTOCOL_VERSIONS else MCP_PROTOCOL_VERSION
             return self._ok(rpc_id, {
                 "protocolVersion": version,
-                "serverInfo": {"name": "entrofield-mcp-server", "version": "1.2.0"},
+                "serverInfo": {"name": "entrofield-mcp-server", "version": "1.2.1"},
                 "capabilities": {"resources": {}, "tools": {}},
             })
 
@@ -1572,14 +1572,20 @@ class MCPServer:
         })
 
     # --- Authentication / authorization (C2B) -------------------------
+    def authenticate_operator_token(self, token: Any) -> bool:
+        """Authenticate an operator auth_token against the configured
+        ENTROFIELD_AUTH_TOKEN credential (constant-time comparison).
+        Authentication fails closed: when no operator token is configured
+        in the environment, no auth_token authenticates."""
+        if self._auth_token is None:
+            return False
+        return isinstance(token, str) and hmac.compare_digest(token, self._auth_token)
+
     def _operator_token_valid(self, args: Dict[str, Any]) -> bool:
         """True when the operator auth token check passes. When
         ENTROFIELD_AUTH_TOKEN is not set, no operator token is configured
         and this returns False (session authorization still applies)."""
-        if self._auth_token is None:
-            return False
-        tok = args.get("auth_token")
-        return isinstance(tok, str) and hmac.compare_digest(tok, self._auth_token)
+        return self.authenticate_operator_token(args.get("auth_token"))
 
     def _authorize_privileged(self, rpc_id: Any, args: Dict[str, Any]):
         """C2B gate for privileged tools: F = LV AND LC AND QUELL.
@@ -1620,11 +1626,29 @@ class MCPServer:
         })
 
     def _call_tool(self, rpc_id: Any, name: str, args: Dict[str, Any]) -> Dict[str, Any]:
-        """Dispatch one tools/call to its isolated handler method."""
-        method_name = self.TOOL_HANDLER_METHODS.get(name)
-        if method_name is None:
-            return self._err(rpc_id, -32601, f"Unknown tool: {name}")
-        return getattr(self, method_name)(rpc_id, args)
+        """Dispatch one tools/call to its isolated handler method.
+
+        The mapping is written out literally, one branch per tool, so the
+        tool-to-handler resolution is readable directly from this method;
+        TOOL_HANDLER_METHODS above records the same mapping as data.
+        """
+        if name == "entrofield_join":
+            return self.handle_tool_entrofield_join(rpc_id, args)
+        if name == "entrofield_register":
+            return self.handle_tool_entrofield_register(rpc_id, args)
+        if name == "entrofield_execute_action":
+            return self.handle_tool_entrofield_execute_action(rpc_id, args)
+        if name == "entrofield_simulate_step":
+            return self.handle_tool_entrofield_simulate_step(rpc_id, args)
+        if name == "entrofield_query_subgraph":
+            return self.handle_tool_entrofield_query_subgraph(rpc_id, args)
+        if name == "entrofield_node_checkin":
+            return self.handle_tool_entrofield_node_checkin(rpc_id, args)
+        if name == "entrofield_lifecycle":
+            return self.handle_tool_entrofield_lifecycle(rpc_id, args)
+        if name == "entrofield_scenario":
+            return self.handle_tool_entrofield_scenario(rpc_id, args)
+        return self._err(rpc_id, -32601, f"Unknown tool: {name}")
 
     # --- Isolated tool handlers (one per tool) ------------------------
     def handle_tool_entrofield_join(self, rpc_id: Any, args: Dict[str, Any]) -> Dict[str, Any]:

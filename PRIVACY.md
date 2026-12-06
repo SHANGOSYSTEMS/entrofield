@@ -3,7 +3,7 @@
 **Publisher:** AVERIIC SYSTEMS (averiicsystemshub)
 **Author:** Jonathan M. M. Kayomba
 **Contact:** averiicsystems@gmail.com
-**Effective:** 6 December 2026 — ENTROFIELD v1.2.0
+**Effective:** 6 December 2026 — ENTROFIELD v1.2.1
 
 ## Summary
 

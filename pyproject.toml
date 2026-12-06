@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "entrofield"
-version = "1.2.0"
+version = "1.2.1"
 description = "Search-theory training simulator for land/wilderness search and rescue (SAR), with an MCP server over stdio."
 readme = "README.md"
 license = {text = "MIT"}

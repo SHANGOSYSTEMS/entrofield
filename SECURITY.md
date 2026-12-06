@@ -5,7 +5,7 @@
 
 ## Deployment model and trust boundary
 
-ENTROFIELD v1.2.0 is a local training simulator, not a hosted service.
+ENTROFIELD v1.2.1 is a local training simulator, not a hosted service.
 
 - The MCP server runs over **stdio**: a child process of the user's own
   MCP client, on the user's own machine. Per the MCP authorization
