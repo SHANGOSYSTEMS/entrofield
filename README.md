@@ -1,11 +1,10 @@
 ![AVERIIC SYSTEMS](assets/banner.png)
-[![M8ven Score](https://m8ven.ai/badge/mcp/shangosystems-entrofield-cpany6?v=3cd5db8772562de7414e07f572a6ee48)](https://m8ven.ai/mcp/shangosystems-entrofield-cpany6?s=readme)
 
-# ENTROFIELD
+# Entrofield
 
 **AVERIIC SYSTEMS — Systems engineering and research, Brisbane, Australia.**
 **Author:** Jonathan M. M. Kayomba
-**Version:** 1.1.0
+**Version:** 1.2.0
 
 Entrofield is a search-theory training simulator for land/wilderness search and rescue (SAR). It trains search tasking: where to put search effort, and how the probability-of-area (POA) field narrows as areas are swept and cordoned.
 
@@ -88,7 +87,7 @@ SAR tasking uses three quantities:
 - **POD** (probability of detection): the probability of detecting the subject if present, given the search resource and technique.
 - **POS** (probability of success): POS = POA × POD, the basis for prioritising where to search next.
 
-After an unsuccessful search, SAR doctrine updates POA, by the Cooper rule: POAₙ = POAₙ₋₁ × (1 − POD).
+After an unsuccessful search, SAR doctrine updates POA by the Cooper rule: POAₙ = POAₙ₋₁ × (1 − POD).
 
 **Implemented since 1.1.0:** a sweep (SWEEP) applies the Cooper update — POA inside the radius is multiplied by (1 − POD) and the field renormalises. POD is a scenario parameter (default 0.50, a training default, not a validated detection figure). If a sweep covers the subject's node, a detection roll at probability POD decides whether the subject is found. POS = POA × POD is computed and ranked by the engine (`top_pos`) and shown in the dashboard. A sweep reduces probability; it never proves the subject is not there.
 
@@ -122,7 +121,7 @@ Actions (code names; pre-SAR aliases in brackets, accepted on input):
 - `COMMIT_LOCATION` [`COMMIT`] — end shelter and commit to the current node (prototype semantics, v1.0.0). Cooldown 1 tick.
 - `CORDON` [`LOCK`] — cordon a node: acquire or refresh an exclusive lock lease on it, blocking movement and POA diffusion through it. SEARCHER and SEARCH_MANAGER only. Cooldown 8 ticks.
 
-All actions are validated server-side before queueing: registered participant, valid action, role check first (so a rejection reports the real reason, not a rate-limit), then cooldown, rate limit, adjacency and cordon checks for `RELOCATE`. Role is explicit and required when joining, there is no default role. ASSESSOR observes only and cannot RELOCATE, SWEEP, CORDON, SHELTER or COMMIT_LOCATION. Re-joining with an existing player_id is rejected; remove the participant first. Cooldowns decrement by 1 each tick. TTLs are measured in ticks (`ttl_ticks`; `ttl_seconds` is kept as a legacy alias with the same meaning).
+All actions are validated server-side before queueing: registered participant, valid action, role check first (so a rejection reports the real reason, not a rate-limit), then cooldown, rate limit, adjacency and cordon checks for `RELOCATE`. Role is explicit and required when joining — there is no default role. ASSESSOR observes only and cannot RELOCATE, SWEEP, CORDON, SHELTER or COMMIT_LOCATION. Re-joining with an existing player_id is rejected; remove the participant first. Cooldowns decrement by 1 each tick. TTLs are measured in ticks (`ttl_ticks`; `ttl_seconds` is kept as a legacy alias with the same meaning).
 
 AIP operations: `JOIN`, `ACTION`, `SYNC_TOPOLOGY`, `CHECK_IN`.
 
@@ -149,9 +148,18 @@ No profile is a model of a real lost person. Do not describe the subject as beha
 
 ## Status
 
-Research prototype, v1.1.0. Not deployed, not validated, no production guarantees. Do not use as a basis for safety-critical, security-critical, or operational decisions without independent verification.
+Research prototype, v1.2.0. Not deployed, not validated, no production guarantees. Do not use as a basis for safety-critical, security-critical, or operational decisions without independent verification.
 
 The former web demo is archived at `web/archive/` for reference only — retired 2026-11-28, it builds its own 370-node map, is not connected to the server, and is not part of the prototype push. The live dashboard is `web/play/`.
+
+
+## Privacy, security, and publisher identity
+
+- **Privacy:** [PRIVACY.md](PRIVACY.md) — Entrofield collects no personal data, has no telemetry, stores nothing to disk, and makes no outbound network calls.
+- **Security and authentication:** [SECURITY.md](SECURITY.md) — authorization model (C2B: connectivity is not authorization), `session_token` issued at join, SEARCH_MANAGER-only lifecycle/scenario tools, and the optional `ENTROFIELD_AUTH_TOKEN` operator token taken from the environment (the MCP-specified credential route for stdio servers).
+- **Publisher identity:** root `pyproject.toml` and `package.json` carry the publisher identity (SHANGOSYSTEMS / AVERIIC SYSTEMS, author Jonathan M. M. Kayomba) and the repository URL for cross-checking; `server.json` is the MCP Registry manifest (`io.github.SHANGOSYSTEMS/entrofield`). The `web/play/package.json` manifest is an internal dashboard build tool and is correctly marked private.
+- **Network endpoints:** the core imports no networking modules (enforced by a regression test). The hosts `reactjs.org` and `www.w3.org` appear only as static strings inside the bundled React dashboard (library error text and the SVG namespace identifier); they are never called.
+- **Tool handlers:** each of the 8 MCP tools is implemented by its own named handler method in `entrofield.py`, resolved through the `MCPServer.TOOL_HANDLER_METHODS` dispatch table.
 
 ## Licence
 

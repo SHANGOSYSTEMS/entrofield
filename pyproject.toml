@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "entrofield"
+version = "1.2.0"
+description = "Search-theory training simulator for land/wilderness search and rescue (SAR), with an MCP server over stdio."
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "Jonathan M. M. Kayomba", email = "averiicsystems@gmail.com"},
+]
+keywords = ["mcp", "model-context-protocol", "search-and-rescue", "sar", "training", "simulation"]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/SHANGOSYSTEMS/entrofield"
+Repository = "https://github.com/SHANGOSYSTEMS/entrofield"
+Publisher = "https://github.com/SHANGOSYSTEMS"
+
+[tool.setuptools]
+py-modules = ["entrofield"]

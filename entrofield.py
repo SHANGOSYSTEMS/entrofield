@@ -101,9 +101,12 @@ for v1.0.0. An earlier specification table summed differently
 (370 distinct nodes); the built graph is 320 nodes, as listed here.
 """
 import asyncio
+import hmac
 import json
 import math
+import os
 import random
+import secrets
 import sys
 import time
 import uuid
@@ -1304,15 +1307,41 @@ class MCPServer:
     """
     JSON-RPC 2.0 Model Context Protocol server over stdio for AI-agent clients.
     Exposes search-state telemetry as MCP resources and search-tasking actions
-    as MCP tools. No role scoping: resources are public to any stdio client.
+    as MCP tools. Authorization (C2B): entrofield_join issues a per-player
+    session_token (LV identity validation); privileged tools
+    (entrofield_lifecycle, entrofield_scenario) require a SEARCH_MANAGER
+    session_token or the operator auth_token (ENTROFIELD_AUTH_TOKEN
+    environment variable, verified with hmac.compare_digest). Resource
+    reads are public to any stdio client in the local trust boundary.
 
     Protocol versions negotiated: up to 2025-06-18. Support for the current
     MCP specification (2026-07-28) via the official Python SDK is outstanding;
     see the README.
     """
 
+    # Handler isolation: every tool name maps to exactly one named handler
+    # method below. Handler-content scanners and tests resolve tools
+    # through this table.
+    TOOL_HANDLER_METHODS = {
+        "entrofield_join": "handle_tool_entrofield_join",
+        "entrofield_register": "handle_tool_entrofield_register",
+        "entrofield_execute_action": "handle_tool_entrofield_execute_action",
+        "entrofield_simulate_step": "handle_tool_entrofield_simulate_step",
+        "entrofield_query_subgraph": "handle_tool_entrofield_query_subgraph",
+        "entrofield_node_checkin": "handle_tool_entrofield_node_checkin",
+        "entrofield_lifecycle": "handle_tool_entrofield_lifecycle",
+        "entrofield_scenario": "handle_tool_entrofield_scenario",
+    }
+
     def __init__(self, engine: EntrofieldCoreEngine):
         self.engine = engine
+        # C2B LV sessions: player_id -> {"role": str, "token": str}
+        self._sessions: Dict[str, Dict[str, str]] = {}
+        # Optional operator authentication for the stdio trust boundary.
+        # Set ENTROFIELD_AUTH_TOKEN in the environment to require it for
+        # privileged tools; stdio servers take credentials from the
+        # environment per the MCP authorization specification.
+        self._auth_token: Optional[str] = os.environ.get("ENTROFIELD_AUTH_TOKEN") or None
 
     def handle_rpc(self, request: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """Handle one JSON-RPC request. Returns None for notifications
@@ -1344,7 +1373,7 @@ class MCPServer:
             version = client_version if isinstance(client_version, str) and client_version in MCP_PROTOCOL_VERSIONS else MCP_PROTOCOL_VERSION
             return self._ok(rpc_id, {
                 "protocolVersion": version,
-                "serverInfo": {"name": "entrofield-mcp-server", "version": "1.1.0"},
+                "serverInfo": {"name": "entrofield-mcp-server", "version": "1.2.0"},
                 "capabilities": {"resources": {}, "tools": {}},
             })
 
@@ -1383,6 +1412,7 @@ class MCPServer:
                 "tools": [
                     {
                         "name": "entrofield_join",
+                        "title": "Join Entrofield Exercise",
                         "description": "Register a participant (search team member, subject, search manager, or assessor) in the training simulation. Call this before entrofield_execute_action. Pre-SAR role names (SEEKER/HIDER/COMMANDER/OBSERVER) are accepted as aliases.",
                         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
@@ -1392,12 +1422,13 @@ class MCPServer:
                                 "role": {"type": "string", "enum": list(VALID_ROLES)},
                                 "spawn_zone": {"type": "string"},
                             },
-                            "required": [],
+                            "required": ["role"],
                         },
                     },
                     {
                         "name": "entrofield_register",
-                        "description": "Alias of entrofield_join: register a participant in the training simulation.",
+                        "title": "Register Entrofield Participant (alias)",
+                        "description": "Deprecated alias of entrofield_join: register a participant in the training simulation. Prefer entrofield_join.",
                         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
                             "type": "object",
@@ -1406,11 +1437,12 @@ class MCPServer:
                                 "role": {"type": "string", "enum": list(VALID_ROLES)},
                                 "spawn_zone": {"type": "string"},
                             },
-                            "required": [],
+                            "required": ["role"],
                         },
                     },
                     {
                         "name": "entrofield_execute_action",
+                        "title": "Execute Search Action",
                         "description": "Queue a search-tasking action (RELOCATE, SWEEP, SHELTER, TIME_MARK, COMMIT_LOCATION, CORDON). Pre-SAR names (MOVE, SEE, HIDE, CLOCK, COMMIT, LOCK) are accepted as aliases. target_node_id is required only for RELOCATE, SWEEP and CORDON.",
                         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
@@ -1422,13 +1454,15 @@ class MCPServer:
                                 "ttl_ticks": {"type": "integer", "minimum": 1, "maximum": 3600},
                                 "ttl_seconds": {"type": "integer", "minimum": 1, "maximum": 3600},
                                 "label": {"type": "string"},
+                                "session_token": {"type": "string", "description": "Session token issued by entrofield_join for this player_id. Required when the player joined through this MCP server."},
                             },
                             "required": ["player_id", "action"],
                         },
                     },
                     {
                         "name": "entrofield_simulate_step",
-                        "description": "Advance the training simulation by N ticks.",
+                        "title": "Advance Simulation",
+                        "description": "Advance the training simulation by N ticks (1-100; default 1).",
                         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
                             "type": "object",
@@ -1437,6 +1471,7 @@ class MCPServer:
                     },
                     {
                         "name": "entrofield_query_subgraph",
+                        "title": "Inspect Node Subgraph",
                         "description": "Inspect a node's adjacency, visibility, noise, and cordon status.",
                         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
                         "inputSchema": {
@@ -1447,7 +1482,8 @@ class MCPServer:
                     },
                     {
                         "name": "entrofield_node_checkin",
-                        "description": "Cordon a node: acquire or refresh an exclusive lock lease on a graph vertex. TTL is measured in ticks (ttl_ticks is canonical; ttl_seconds is a legacy alias with the same meaning).",
+                        "title": "Device Check-In at Node",
+                        "description": "Check in a device at a node: acquire or refresh that device's exclusive lock lease on the node. This is a device check-in, not the CORDON search action. TTL is measured in ticks (ttl_ticks is canonical, default 30; ttl_seconds is a legacy alias with the same meaning).",
                         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
                             "type": "object",
@@ -1455,7 +1491,6 @@ class MCPServer:
                                 "node_id": {"type": "string"},
                                 "device_id": {"type": "string"},
                                 "ttl_ticks": {"type": "integer", "minimum": 1, "maximum": 3600, "default": 30},
-                                "ttl_ticks": {"type": "integer", "minimum": 1, "maximum": 3600},
                                 "ttl_seconds": {"type": "integer", "minimum": 1, "maximum": 3600},
                             },
                             "required": ["node_id", "device_id"],
@@ -1463,20 +1498,24 @@ class MCPServer:
                     },
                     {
                         "name": "entrofield_lifecycle",
-                        "description": "Control the exercise lifecycle: start, pause, resume, or end the exercise.",
+                        "title": "Control Exercise Lifecycle",
+                        "description": "Control the exercise lifecycle: start, pause, resume, or end the exercise. SEARCH_MANAGER only: requires that manager's session_token from entrofield_join, or the operator auth_token.",
                         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
                             "type": "object",
                             "properties": {
                                 "action": {"type": "string", "enum": ["start", "pause", "resume", "end"]},
                                 "reason": {"type": "string"},
+                                "session_token": {"type": "string", "description": "Session token of a joined SEARCH_MANAGER. Required."},
+                                "auth_token": {"type": "string", "description": "Operator token matching ENTROFIELD_AUTH_TOKEN, if set. Alternative to session_token."},
                             },
-                            "required": ["action"],
+                            "required": ["action", "session_token"],
                         },
                     },
                     {
                         "name": "entrofield_scenario",
-                        "description": "Reset the exercise with a scenario: seed, subject behaviour profile (stationary, sheltering, wandering, evasive) and POD (0-1, training default 0.50).",
+                        "title": "Reset Exercise Scenario",
+                        "description": "Reset the exercise with a scenario: seed, subject behaviour profile (stationary, sheltering, wandering, evasive) and POD (0-1, training default 0.50). SEARCH_MANAGER only: requires that manager's session_token from entrofield_join, or the operator auth_token. Resets all sessions.",
                         "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": True, "openWorldHint": False},
                         "inputSchema": {
                             "type": "object",
@@ -1484,7 +1523,10 @@ class MCPServer:
                                 "seed": {"type": "integer"},
                                 "subject_profile": {"type": "string", "enum": ["stationary", "sheltering", "wandering", "evasive"]},
                                 "pod": {"type": "number", "minimum": 0.01, "maximum": 1.0},
+                                "session_token": {"type": "string", "description": "Session token of a joined SEARCH_MANAGER. Required."},
+                                "auth_token": {"type": "string", "description": "Operator token matching ENTROFIELD_AUTH_TOKEN, if set. Alternative to session_token."},
                             },
+                            "required": ["session_token"],
                         },
                     },
                 ]
@@ -1539,120 +1581,215 @@ class MCPServer:
             "contents": [{"uri": uri, "mimeType": "application/json", "text": json.dumps(payload)}]
         })
 
-    def _call_tool(self, rpc_id: Any, name: str, args: Dict[str, Any]) -> Dict[str, Any]:
-        if name in {"entrofield_join", "entrofield_register"}:
-            pid = args.get("player_id")
-            if pid is None:
-                pid = str(uuid.uuid4())
-            elif not isinstance(pid, str) or not pid:
-                return self._err(rpc_id, -32602, "Invalid params: player_id must be a non-empty string")
-            role = args.get("role")
-            if not isinstance(role, str) or not role.strip():
-                return self._err(rpc_id, -32602, "Invalid params: role is required (SEARCHER, SUBJECT, SEARCH_MANAGER or ASSESSOR)")
-            spawn_zone = args.get("spawn_zone")
-            if spawn_zone is not None and not isinstance(spawn_zone, str):
-                return self._err(rpc_id, -32602, "Invalid params: spawn_zone must be a string")
-            try:
-                player = self.engine.register_player(pid, role, spawn_zone=spawn_zone)
-            except (ValueError, TypeError) as exc:
-                return self._err(rpc_id, -32602, str(exc))
-            result = {"player": asdict(player), "tick": self.engine.tick, "node_count": len(self.engine.nodes)}
-        elif name == "entrofield_execute_action":
-            payload: Dict[str, Any] = {}
-            if args.get("target_node_id") is not None:
-                payload["target_node_id"] = args.get("target_node_id")
-            if args.get("ttl_ticks") is not None:
-                payload["ttl_ticks"] = args.get("ttl_ticks")
-            if args.get("ttl_seconds") is not None:
-                payload["ttl_seconds"] = args.get("ttl_seconds")
-            if args.get("label") is not None:
-                payload["label"] = args.get("label")
-            ok, msg = self.engine.queue_action({
-                "player_id": args.get("player_id"),
-                "action": args.get("action"),
-                "payload": payload,
-            })
-            result = {"accepted": ok, "status": msg}
-        elif name == "entrofield_simulate_step":
-            if "ticks" in args:
-                try:
-                    steps = _validate_ticks(args.get("ticks"))
-                except ValueError as exc:
-                    return self._err(rpc_id, -32602, str(exc))
-            else:
-                steps = 1
-            last_delta = {}
-            for _ in range(steps):
-                last_delta = self.engine.step()
-            result = {
-                "ticks_advanced": steps,
-                "current_tick": self.engine.tick,
-                "entropy": last_delta.get("entropy"),
-                "events": last_delta.get("delta", {}).get("events", []),
-            }
-        elif name == "entrofield_query_subgraph":
-            nid = args.get("node_id")
-            if not isinstance(nid, str) or nid not in self.engine.nodes:
-                return self._err(rpc_id, -32602, f"Node not found: {nid}")
-            node = self.engine.nodes[nid]
-            result = {
-                "vertex": node.to_public_dict(),
-                "active_device_id": node.active_device_id,
-                "lock_ttl": node.lock_ttl,
-                "probability": round(node.probability, 5),
-                "neighbors": [
-                    {
-                        "id": adj,
-                        "zone": self.engine.nodes[adj].zone,
-                        "layer": self.engine.nodes[adj].layer,
-                        "locked": self.engine.nodes[adj].locked,
-                    }
-                    for adj in node.adjacency if adj in self.engine.nodes
-                ],
-            }
-        elif name == "entrofield_lifecycle":
-            action = args.get("action")
-            if action == "start":
-                result = self.engine.start()
-            elif action == "pause":
-                result = self.engine.pause()
-            elif action == "resume":
-                result = self.engine.resume()
-            elif action == "end":
-                result = self.engine.end(args.get("reason") or "ended by instructor")
-            else:
-                return self._err(rpc_id, -32602, "Invalid params: action must be start, pause, resume or end")
-            result = dict(result)
-            result["tick"] = self.engine.tick
-            result["found"] = self.engine.found
-        elif name == "entrofield_scenario":
-            try:
-                result = self.engine.reset(seed=args.get("seed"),
-                                           subject_profile=args.get("subject_profile"),
-                                           pod=args.get("pod"))
-            except (ValueError, TypeError) as exc:
-                return self._err(rpc_id, -32602, str(exc))
-        elif name == "entrofield_node_checkin":
-            nid = args.get("node_id")
-            if not isinstance(nid, str) or nid not in self.engine.nodes:
-                return self._err(rpc_id, -32602, f"Node not found: {nid}")
-            dev = args.get("device_id")
-            if not isinstance(dev, str) or not dev:
-                return self._err(rpc_id, -32602, "Invalid params: device_id must be a non-empty string")
-            try:
-                ttl = _ttl_from_payload(args, default=30)
-            except ValueError as exc:
-                return self._err(rpc_id, -32602, str(exc))
-            try:
-                result = self.engine.grid[nid].check_in(dev, ttl_ticks=ttl)
-            except (ValueError, TypeError) as exc:
-                return self._err(rpc_id, -32602, str(exc))
-        else:
-            return self._err(rpc_id, -32601, f"Unknown tool: {name}")
+    # --- Authentication / authorization (C2B) -------------------------
+    def _operator_token_valid(self, args: Dict[str, Any]) -> bool:
+        """True when the operator auth token check passes. When
+        ENTROFIELD_AUTH_TOKEN is not set, no operator token is configured
+        and this returns False (session authorization still applies)."""
+        if self._auth_token is None:
+            return False
+        tok = args.get("auth_token")
+        return isinstance(tok, str) and hmac.compare_digest(tok, self._auth_token)
 
+    def _authorize_privileged(self, rpc_id: Any, args: Dict[str, Any]):
+        """C2B gate for privileged tools: F = LV AND LC AND QUELL.
+
+        LV: caller holds a session issued by entrofield_join, or a valid
+        operator auth_token. LC: that session's role is SEARCH_MANAGER.
+        Fail-closed: any failure returns an error dict; None means allow.
+        """
+        if self._operator_token_valid(args):
+            return None
+        tok = args.get("session_token")
+        if isinstance(tok, str):
+            for sess in self._sessions.values():
+                if hmac.compare_digest(tok, sess["token"]):
+                    if sess["role"] == "SEARCH_MANAGER":
+                        return None
+                    return self._err(rpc_id, -32602, "Unauthorized: privileged tools require the SEARCH_MANAGER role")
+        return self._err(rpc_id, -32602, "Unauthorized: this tool requires a SEARCH_MANAGER session_token from entrofield_join, or a valid auth_token")
+
+    def _authorize_player_action(self, rpc_id: Any, args: Dict[str, Any]):
+        """If the player joined through this MCP server, the call must
+        carry that player's session_token (LV). Players registered
+        directly on the engine (local in-process use) have no MCP session
+        and are inside the local trust boundary. None means allow."""
+        pid = args.get("player_id")
+        if not isinstance(pid, str) or pid not in self._sessions:
+            return None
+        if self._operator_token_valid(args):
+            return None
+        tok = args.get("session_token")
+        if isinstance(tok, str) and hmac.compare_digest(tok, self._sessions[pid]["token"]):
+            return None
+        return self._err(rpc_id, -32602, "Unauthorized: session_token does not match player_id")
+
+    def _tool_result(self, rpc_id: Any, result: Any) -> Dict[str, Any]:
         return self._ok(rpc_id, {
             "content": [{"type": "text", "text": json.dumps(result)}]
         })
+
+    def _call_tool(self, rpc_id: Any, name: str, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Dispatch one tools/call to its isolated handler method."""
+        method_name = self.TOOL_HANDLER_METHODS.get(name)
+        if method_name is None:
+            return self._err(rpc_id, -32601, f"Unknown tool: {name}")
+        return getattr(self, method_name)(rpc_id, args)
+
+    # --- Isolated tool handlers (one per tool) ------------------------
+    def handle_tool_entrofield_join(self, rpc_id: Any, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Handler for entrofield_join: register a participant and issue
+        its C2B LV session_token."""
+        pid = args.get("player_id")
+        if pid is None:
+            pid = str(uuid.uuid4())
+        elif not isinstance(pid, str) or not pid:
+            return self._err(rpc_id, -32602, "Invalid params: player_id must be a non-empty string")
+        role = args.get("role")
+        if not isinstance(role, str) or not role.strip():
+            return self._err(rpc_id, -32602, "Invalid params: role is required (SEARCHER, SUBJECT, SEARCH_MANAGER or ASSESSOR)")
+        spawn_zone = args.get("spawn_zone")
+        if spawn_zone is not None and not isinstance(spawn_zone, str):
+            return self._err(rpc_id, -32602, "Invalid params: spawn_zone must be a string")
+        try:
+            player = self.engine.register_player(pid, role, spawn_zone=spawn_zone)
+        except (ValueError, TypeError) as exc:
+            return self._err(rpc_id, -32602, str(exc))
+        token = secrets.token_urlsafe(32)
+        self._sessions[pid] = {"role": player.role, "token": token}
+        result = {"player": asdict(player), "tick": self.engine.tick,
+                  "node_count": len(self.engine.nodes), "session_token": token}
+        return self._tool_result(rpc_id, result)
+
+    def handle_tool_entrofield_register(self, rpc_id: Any, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Handler for entrofield_register: deprecated alias of
+        entrofield_join; delegates to the join handler."""
+        return self.handle_tool_entrofield_join(rpc_id, args)
+
+    def handle_tool_entrofield_execute_action(self, rpc_id: Any, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Handler for entrofield_execute_action: queue one search-tasking
+        action for a joined player."""
+        denied = self._authorize_player_action(rpc_id, args)
+        if denied is not None:
+            return denied
+        payload: Dict[str, Any] = {}
+        if args.get("target_node_id") is not None:
+            payload["target_node_id"] = args.get("target_node_id")
+        if args.get("ttl_ticks") is not None:
+            payload["ttl_ticks"] = args.get("ttl_ticks")
+        if args.get("ttl_seconds") is not None:
+            payload["ttl_seconds"] = args.get("ttl_seconds")
+        if args.get("label") is not None:
+            payload["label"] = args.get("label")
+        ok, msg = self.engine.queue_action({
+            "player_id": args.get("player_id"),
+            "action": args.get("action"),
+            "payload": payload,
+        })
+        return self._tool_result(rpc_id, {"accepted": ok, "status": msg})
+
+    def handle_tool_entrofield_simulate_step(self, rpc_id: Any, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Handler for entrofield_simulate_step: advance the simulation
+        by 1-100 ticks."""
+        if "ticks" in args:
+            try:
+                steps = _validate_ticks(args.get("ticks"))
+            except ValueError as exc:
+                return self._err(rpc_id, -32602, str(exc))
+        else:
+            steps = 1
+        last_delta = {}
+        for _ in range(steps):
+            last_delta = self.engine.step()
+        result = {
+            "ticks_advanced": steps,
+            "current_tick": self.engine.tick,
+            "entropy": last_delta.get("entropy"),
+            "events": last_delta.get("delta", {}).get("events", []),
+        }
+        return self._tool_result(rpc_id, result)
+
+    def handle_tool_entrofield_query_subgraph(self, rpc_id: Any, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Handler for entrofield_query_subgraph: read one node's public
+        state and adjacency. Read-only."""
+        nid = args.get("node_id")
+        if not isinstance(nid, str) or nid not in self.engine.nodes:
+            return self._err(rpc_id, -32602, f"Node not found: {nid}")
+        node = self.engine.nodes[nid]
+        result = {
+            "vertex": node.to_public_dict(),
+            "active_device_id": node.active_device_id,
+            "lock_ttl": node.lock_ttl,
+            "probability": round(node.probability, 5),
+            "neighbors": [
+                {
+                    "id": adj,
+                    "zone": self.engine.nodes[adj].zone,
+                    "layer": self.engine.nodes[adj].layer,
+                    "locked": self.engine.nodes[adj].locked,
+                }
+                for adj in node.adjacency if adj in self.engine.nodes
+            ],
+        }
+        return self._tool_result(rpc_id, result)
+
+    def handle_tool_entrofield_node_checkin(self, rpc_id: Any, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Handler for entrofield_node_checkin: device check-in acquiring
+        or refreshing that device's lock lease (TTL) on one node."""
+        nid = args.get("node_id")
+        if not isinstance(nid, str) or nid not in self.engine.nodes:
+            return self._err(rpc_id, -32602, f"Node not found: {nid}")
+        dev = args.get("device_id")
+        if not isinstance(dev, str) or not dev:
+            return self._err(rpc_id, -32602, "Invalid params: device_id must be a non-empty string")
+        try:
+            ttl = _ttl_from_payload(args, default=30)
+        except ValueError as exc:
+            return self._err(rpc_id, -32602, str(exc))
+        try:
+            result = self.engine.grid[nid].check_in(dev, ttl_ticks=ttl)
+        except (ValueError, TypeError) as exc:
+            return self._err(rpc_id, -32602, str(exc))
+        return self._tool_result(rpc_id, result)
+
+    def handle_tool_entrofield_lifecycle(self, rpc_id: Any, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Handler for entrofield_lifecycle: start, pause, resume or end
+        the exercise. SEARCH_MANAGER authorization required."""
+        denied = self._authorize_privileged(rpc_id, args)
+        if denied is not None:
+            return denied
+        action = args.get("action")
+        if action == "start":
+            result = self.engine.start()
+        elif action == "pause":
+            result = self.engine.pause()
+        elif action == "resume":
+            result = self.engine.resume()
+        elif action == "end":
+            result = self.engine.end(args.get("reason") or "ended by instructor")
+            self._sessions.clear()  # QUELL: ending revokes every session
+        else:
+            return self._err(rpc_id, -32602, "Invalid params: action must be start, pause, resume or end")
+        result = dict(result)
+        result["tick"] = self.engine.tick
+        result["found"] = self.engine.found
+        return self._tool_result(rpc_id, result)
+
+    def handle_tool_entrofield_scenario(self, rpc_id: Any, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Handler for entrofield_scenario: reset the exercise with a new
+        scenario. SEARCH_MANAGER authorization required; a reset revokes
+        all existing sessions (QUELL)."""
+        denied = self._authorize_privileged(rpc_id, args)
+        if denied is not None:
+            return denied
+        try:
+            result = self.engine.reset(seed=args.get("seed"),
+                                       subject_profile=args.get("subject_profile"),
+                                       pod=args.get("pod"))
+        except (ValueError, TypeError) as exc:
+            return self._err(rpc_id, -32602, str(exc))
+        self._sessions.clear()
+        return self._tool_result(rpc_id, result)
 
     def serve_stdio(self) -> None:
         """Runs the MCP server over standard input/output streams."""
