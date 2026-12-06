@@ -1,7 +1,7 @@
 """
 Entrofield — Unified Core Simulation Engine, AIP Gateway & MCP Server
 Author: Jonathan M. M. Kayomba
-Version: 1.1.0 (Local Play Prototype — not for release)
+Version: 1.2.0 (M8ven findings pass: isolated MCP tool handlers, C2B session authorization, privacy/security documentation, publisher manifests)
 
 Formerly known as DLIPS. The name Entrofield is the official name
 for this work as of 27 November 2026.
