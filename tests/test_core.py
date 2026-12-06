@@ -1,4 +1,4 @@
-"""Tests for the Entrofield core engine, AIP gateway, and MCP server.
+"""Tests for the ENTROFIELD core engine, AIP gateway, and MCP server.
 
 SAR role/action names are canonical; pre-SAR aliases are covered in
 TestLegacyAliases. Standard library unittest only. No third-party
