@@ -1,0 +1,1987 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Entrofield — Search-Theory Training Simulator (archived demo)</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#f5f5f7; --panel:#ffffff; --panel-2:#fbfbfd; --inset:#eef0f3;
+  --label:#1d1d1f; --secondary:#6e6e73; --tertiary:#aeaeb2;
+  --separator:rgba(0,0,0,.08);
+  --accent:#0071e3; --accent-ink:#fff;
+  --green:#248a3d; --green-bright:#39ff14;
+  --cyan:#00a8cc; --magenta:#c724b1; --red:#d70015;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(0,0,0,.06);
+  --radius:20px;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#000000; --panel:#1c1c1e; --panel-2:#232326; --inset:#2c2c2e;
+    --label:#f5f5f7; --secondary:#a1a1a6; --tertiary:#6e6e73;
+    --separator:rgba(255,255,255,.12);
+    --accent:#2997ff; --green:#30d158;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--label);
+  font-family:var(--sans); font-size:15px; line-height:1.45;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+button{font-family:inherit; cursor:pointer; color:inherit}
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible{
+  outline:3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset:2px;
+}
+::selection{background:color-mix(in srgb, var(--accent) 30%, transparent)}
+
+/* ---------- Top bar ---------- */
+.topbar{
+  flex:0 0 auto; display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+  padding:10px 18px;
+  background:color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid var(--separator); z-index:30;
+}
+.brand{display:flex; align-items:center; gap:12px; min-width:0}
+.brand-dot{width:11px;height:11px;border-radius:50%;background:var(--cyan);flex:0 0 auto;
+  box-shadow:0 0 0 4px color-mix(in srgb, var(--cyan) 18%, transparent); animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+@media (prefers-reduced-motion: reduce){.brand-dot{animation:none} *{transition:none!important}}
+.brand h1{font-size:19px; font-weight:700; letter-spacing:-.02em; margin:0; white-space:nowrap}
+.brand h1 span{color:var(--secondary); font-weight:600}
+.brand p{margin:0; font-size:12px; color:var(--secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.stats{display:flex; gap:8px; flex-wrap:wrap; margin-left:auto}
+.stat{background:var(--panel); border:1px solid var(--separator); border-radius:999px;
+  padding:6px 14px 7px; display:flex; align-items:baseline; gap:8px; box-shadow:var(--shadow)}
+.stat b{font-family:var(--mono); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums}
+.stat small{font-size:10px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--secondary)}
+.stat .hot{color:var(--green)}
+
+/* ---------- Layout ---------- */
+.workspace{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:292px minmax(0,1fr) 304px; gap:12px; padding:12px}
+.panel{background:var(--panel); border:1px solid var(--separator); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:18px; overflow-y:auto; overscroll-behavior:contain}
+.panel::-webkit-scrollbar{width:8px}
+.panel::-webkit-scrollbar-thumb{background:color-mix(in srgb, var(--tertiary) 55%, transparent); border-radius:99px}
+.panel::-webkit-scrollbar-track{background:transparent}
+.panel{scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--tertiary) 55%, transparent) transparent}
+.section{margin-bottom:26px}
+.section:last-child{margin-bottom:4px}
+.section-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:10px}
+.section h2{font-size:12px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--secondary); margin:0}
+.section .sub{font-size:12.5px; color:var(--secondary); margin:-4px 0 12px}
+.text-btn{background:none;border:0;color:var(--red);font-size:12.5px;font-weight:500;padding:8px 4px;min-height:36px}
+.text-btn:hover{text-decoration:underline}
+
+/* ---------- Tools ---------- */
+.tools{display:flex; flex-direction:column; gap:6px}
+.tool{display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+  padding:10px 12px; min-height:52px; border-radius:14px; border:1px solid transparent;
+  background:transparent; transition:background .15s ease, border-color .15s ease}
+.tool:hover{background:var(--inset)}
+.tool[aria-pressed="true"]{background:color-mix(in srgb, var(--accent) 10%, var(--panel)); border-color:color-mix(in srgb, var(--accent) 35%, transparent)}
+.tool .ic{width:34px;height:34px;flex:0 0 auto;border-radius:10px;display:grid;place-items:center;
+  background:var(--inset); color:var(--secondary)}
+.tool[aria-pressed="true"] .ic{background:var(--accent); color:#fff}
+.tool .ic svg{width:18px;height:18px}
+.tool b{display:block; font-size:14px; font-weight:600; letter-spacing:-.01em}
+.tool small{display:block; font-size:12px; color:var(--secondary); line-height:1.3}
+.tool .key{margin-left:auto; font-family:var(--mono); font-size:11px; color:var(--tertiary);
+  border:1px solid var(--separator); border-bottom-width:2px; border-radius:6px; padding:1px 6px; background:var(--panel-2)}
+
+/* ---------- Segmented control ---------- */
+.segmented{display:flex; background:var(--inset); border-radius:12px; padding:3px; gap:2px}
+.segmented button{flex:1; border:0; background:transparent; border-radius:9px; padding:8px 6px; min-height:38px;
+  font-size:13px; font-weight:600; color:var(--secondary); transition:all .15s ease}
+.segmented button[aria-pressed="true"]{background:var(--panel); color:var(--label);
+  box-shadow:0 1px 4px rgba(0,0,0,.14),0 0 0 1px var(--separator)}
+.segmented button .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+
+/* ---------- Preset cards ---------- */
+.preset{display:block; width:100%; text-align:left; border:1px solid var(--separator);
+  background:var(--panel-2); border-radius:16px; padding:14px; margin-bottom:8px; min-height:52px;
+  transition:border-color .15s ease, transform .15s ease}
+.preset:hover{border-color:color-mix(in srgb, var(--accent) 45%, transparent)}
+.preset:active{transform:scale(.99)}
+.preset.featured{border-color:color-mix(in srgb, var(--accent) 40%, transparent);
+  background:linear-gradient(120deg, color-mix(in srgb, var(--cyan) 9%, var(--panel)), color-mix(in srgb, var(--magenta) 8%, var(--panel)))}
+.preset .row{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.preset b{font-size:13.5px; font-weight:700; letter-spacing:-.01em}
+.preset p{margin:4px 0 0; font-size:12.5px; color:var(--secondary)}
+.pill{font-size:10px; font-weight:700; letter-spacing:.06em; padding:3px 8px; border-radius:999px;
+  background:var(--accent); color:#fff; flex:0 0 auto}
+.pill.soft{background:var(--inset); color:var(--secondary)}
+
+/* ---------- Buttons ---------- */
+.btn{border:0; border-radius:999px; font-weight:600; font-size:14px; padding:10px 18px; min-height:44px;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:filter .15s ease, background .15s ease}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--accent); color:var(--accent-ink)}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-primary.running{background:var(--red)}
+.btn-secondary{background:var(--inset); color:var(--label)}
+.btn-secondary:hover{background:color-mix(in srgb, var(--inset) 70%, var(--tertiary))}
+.btn-block{width:100%}
+.chip-row{display:flex; gap:6px}
+.chip-row button{flex:1; border:1px solid var(--separator); background:var(--panel-2); border-radius:12px;
+  padding:9px 4px; min-height:42px; font-size:12.5px; font-weight:600}
+.chip-row button:hover{border-color:color-mix(in srgb, var(--accent) 45%, transparent)}
+select{font-family:inherit; font-size:13px; color:var(--label); background:var(--inset);
+  border:1px solid var(--separator); border-radius:10px; padding:8px 10px; min-height:40px}
+.engine{margin-top:22px; padding-top:16px; border-top:1px solid var(--separator)}
+.engine .row{display:flex; gap:8px}
+.engine .speed{display:flex; align-items:center; justify-content:space-between; margin-top:12px; font-size:12.5px; color:var(--secondary)}
+
+/* ---------- Canvas stage ---------- */
+.stage{position:relative; border-radius:24px; overflow:hidden; background:#04060c;
+  border:1px solid var(--separator); box-shadow:var(--shadow); min-height:0; display:flex; flex-direction:column}
+#canvas-wrapper{flex:1 1 auto; position:relative; min-height:280px}
+#entrofield-canvas{position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none}
+#entrofield-canvas:active{cursor:grabbing}
+.stage-top{position:absolute; top:12px; left:12px; right:12px; z-index:5; display:flex;
+  justify-content:space-between; align-items:flex-start; gap:10px; pointer-events:none; flex-wrap:wrap}
+.glass{pointer-events:auto; display:flex; align-items:center; gap:6px;
+  background:rgba(18,20,28,.72); backdrop-filter:blur(14px) saturate(160%); -webkit-backdrop-filter:blur(14px) saturate(160%);
+  border:1px solid rgba(255,255,255,.12); border-radius:999px; padding:5px; color:#e8eaf0;
+  font-size:12px; box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.glass .chip{display:flex; align-items:center; gap:6px; padding:4px 10px; white-space:nowrap}
+.glass .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+.glass button{width:36px;height:36px; border-radius:50%; border:0; background:rgba(255,255,255,.1);
+  color:#fff; font-size:17px; line-height:1; display:grid; place-items:center}
+.glass button:hover{background:rgba(255,255,255,.22)}
+.glass button.wide{width:auto; border-radius:999px; padding:0 14px; font-size:12.5px; font-weight:600}
+.glass label{display:flex; align-items:center; gap:7px; padding:4px 8px 4px 12px; cursor:pointer; min-height:36px}
+.glass input[type="checkbox"]{width:17px;height:17px; accent-color:var(--accent)}
+.legend{position:absolute; left:12px; bottom:52px; z-index:5; display:flex; flex-wrap:wrap; gap:6px; max-width:min(680px,calc(100% - 24px))}
+.legend span{display:inline-flex; align-items:center; gap:7px; font-size:11.5px; font-weight:500; color:#dfe3ec;
+  background:rgba(18,20,28,.66); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.1);
+  border-radius:999px; padding:6px 11px}
+.legend i{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
+.stage-hint{position:absolute; left:12px; right:12px; bottom:12px; z-index:5; pointer-events:none;
+  display:flex; justify-content:center}
+.stage-hint p{margin:0; font-size:12.5px; color:#cfd5e1; text-align:center;
+  background:rgba(18,20,28,.66); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.1);
+  border-radius:999px; padding:8px 16px; max-width:100%}
+.stage-hint b{color:#fff; font-weight:600}
+
+/* ---------- Inspector ---------- */
+.empty{border:1.5px dashed var(--separator); border-radius:16px; padding:26px 16px; text-align:center; color:var(--secondary)}
+.empty .ic{width:44px;height:44px;margin:0 auto 10px;border-radius:14px;background:var(--inset);display:grid;place-items:center;color:var(--tertiary)}
+.empty .ic svg{width:22px;height:22px}
+.empty p{margin:0; font-size:13px}
+.prop-head{margin-bottom:12px}
+.prop-head small{font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--secondary); display:block; margin-bottom:6px}
+.prop-head input[type="text"]{width:100%; font-family:var(--mono); font-size:13px; font-weight:600; color:var(--label);
+  background:var(--inset); border:1px solid var(--separator); border-radius:10px; padding:10px 12px; min-height:42px}
+.field{margin-bottom:14px}
+.field label, .field .lab{display:flex; justify-content:space-between; align-items:baseline; font-size:13px; margin-bottom:6px}
+.field label b, .field .lab b{font-family:var(--mono); font-size:12.5px; font-weight:600}
+.field select{width:100%}
+.field .note{font-size:11.5px; color:var(--secondary); margin-top:5px}
+.meter{height:8px; border-radius:99px; background:var(--inset); overflow:hidden}
+.meter i{display:block; height:100%; border-radius:99px; background:var(--green-bright); transition:width .2s ease}
+.kv{display:flex; justify-content:space-between; font-size:13px; padding:7px 0; border-bottom:1px solid var(--separator)}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--secondary)} .kv b{font-family:var(--mono); font-weight:600; font-variant-numeric:tabular-nums}
+.btn-danger{width:100%; background:color-mix(in srgb, var(--red) 9%, var(--panel)); color:var(--red);
+  border:1px solid color-mix(in srgb, var(--red) 30%, transparent); border-radius:12px;
+  padding:10px; min-height:44px; font-size:13px; font-weight:600}
+.btn-danger:hover{background:color-mix(in srgb, var(--red) 16%, var(--panel))}
+
+/* sliders, Apple style */
+input[type="range"]{-webkit-appearance:none; appearance:none; width:100%; height:28px; background:transparent; cursor:pointer}
+input[type="range"]::-webkit-slider-runnable-track{height:5px; border-radius:99px; background:var(--inset)}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none; width:24px; height:24px; margin-top:-9.5px;
+  border-radius:50%; background:#fff; border:.5px solid rgba(0,0,0,.08);
+  box-shadow:0 2px 6px rgba(0,0,0,.22),0 0 1px rgba(0,0,0,.15)}
+input[type="range"]::-moz-range-track{height:5px;border-radius:99px;background:var(--inset)}
+input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:.5px solid rgba(0,0,0,.08);box-shadow:0 2px 6px rgba(0,0,0,.22)}
+.slider-block{padding:10px 0 2px; border-bottom:1px solid var(--separator)}
+.slider-block:last-of-type{border-bottom:0}
+
+.guide{font-size:13px; color:var(--secondary)}
+.guide ol{margin:8px 0 0; padding-left:20px}
+.guide li{margin-bottom:7px}
+.guide b{color:var(--label); font-weight:600}
+
+/* ---------- Toasts ---------- */
+#toast-container{position:fixed; right:16px; bottom:16px; z-index:60; display:flex; flex-direction:column; gap:8px; pointer-events:none; max-width:min(360px,calc(100vw - 32px))}
+.toast{background:color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter:blur(16px);
+  border:1px solid var(--separator); border-radius:14px; box-shadow:0 10px 32px rgba(0,0,0,.18);
+  padding:12px 14px; font-size:13px; display:flex; gap:9px; align-items:flex-start;
+  opacity:0; transform:translateY(8px); transition:all .3s ease}
+.toast.show{opacity:1; transform:none}
+.toast .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:0 0 auto;background:var(--accent)}
+.toast.success .dot{background:var(--green)} .toast.error .dot{background:var(--red)}
+
+/* ---------- View tabs ---------- */
+[hidden]{display:none!important}
+.viewtabs{display:flex; background:var(--inset); border-radius:999px; padding:3px; gap:2px}
+.viewtabs button{border:0; background:transparent; border-radius:999px; padding:8px 18px; min-height:38px;
+  font-size:13.5px; font-weight:600; color:var(--secondary); transition:all .15s ease; white-space:nowrap}
+.viewtabs button[aria-pressed="true"]{background:var(--panel); color:var(--label);
+  box-shadow:0 1px 4px rgba(0,0,0,.14),0 0 0 1px var(--separator)}
+
+/* ---------- Architecture page ---------- */
+#view-arch, #view-fw{flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain}
+.arch-inner{max-width:880px; margin:0 auto; padding:44px 22px 72px}
+.arch-hero{text-align:center; margin-bottom:14px}
+.arch-eyebrow{font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin:0 0 14px}
+.arch-hero h2{font-size:clamp(44px,7vw,64px); font-weight:800; letter-spacing:-.03em; line-height:1.02; margin:0}
+.arch-hero .classif{font-size:clamp(17px,2.6vw,21px); color:var(--secondary); font-weight:500; letter-spacing:-.01em; margin:14px auto 0; max-width:560px}
+.arch-hero .author{margin:18px 0 0; font-size:14px; color:var(--secondary)}
+.arch-hero .author b{color:var(--label); font-weight:600}
+.arch-meta{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:22px}
+.arch-meta span{font-size:12px; font-weight:600; color:var(--secondary); background:var(--panel);
+  border:1px solid var(--separator); border-radius:999px; padding:6px 13px; box-shadow:var(--shadow)}
+.arch-meta span b{color:var(--label); font-weight:600}
+.arch-section{margin-top:54px}
+.arch-kicker{display:flex; align-items:baseline; gap:12px; margin-bottom:8px}
+.arch-num{font-family:var(--mono); font-size:13px; font-weight:700; color:var(--accent);
+  background:color-mix(in srgb, var(--accent) 10%, var(--panel)); border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius:9px; padding:3px 9px; flex:0 0 auto}
+.arch-section h3{font-size:clamp(24px,3.6vw,30px); font-weight:700; letter-spacing:-.02em; margin:0}
+.arch-section .lede{font-size:16.5px; line-height:1.6; color:var(--label); margin:10px 0 0}
+.arch-section p.body{font-size:15.5px; line-height:1.65; color:var(--secondary); margin:12px 0 0}
+.arch-section p.body b, .arch-section .lede b{color:var(--label); font-weight:600}
+.arch-card{background:var(--panel); border:1px solid var(--separator); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:24px; margin-top:18px}
+.arch-card h4{font-size:17px; font-weight:700; letter-spacing:-.01em; margin:0 0 6px}
+.arch-card p{font-size:14.5px; line-height:1.6; color:var(--secondary); margin:8px 0 0}
+.arch-card p b{color:var(--label); font-weight:600}
+.formula{background:var(--inset); border-radius:14px; padding:20px 16px; margin-top:16px;
+  text-align:center; font-family:Georgia,"Times New Roman",serif; font-style:italic;
+  font-size:clamp(18px,3vw,23px); letter-spacing:.01em; color:var(--label); overflow-wrap:break-word}
+.formula .fn{font-style:normal; font-family:var(--mono); font-size:.82em}
+.formula small{display:block; margin-top:10px; font-family:var(--sans); font-style:normal; font-size:12.5px; color:var(--secondary)}
+.layer-stack{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; justify-content:center}
+.layer-stack span{font-size:13px; font-weight:600; background:var(--panel-2); border:1px solid var(--separator);
+  border-radius:999px; padding:8px 15px}
+.layer-stack .plus{background:none; border:0; padding:8px 0; color:var(--tertiary); font-weight:400}
+.callouts{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px}
+.callout{border-radius:16px; padding:18px; border:1px solid var(--separator); background:var(--panel-2)}
+.callout .tag{font-family:var(--mono); font-size:13px; font-weight:700; display:block; margin-bottom:6px}
+.callout p{margin:0; font-size:14px; line-height:1.55; color:var(--secondary)}
+.callout.low .tag{color:var(--cyan)} .callout.high .tag{color:var(--magenta)}
+.defs{margin-top:16px}
+.defs .kv{font-size:14px; padding:10px 0}
+.defs .kv b{font-size:13px}
+.stat-row{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:18px}
+.stat-cell{background:var(--panel); border:1px solid var(--separator); border-radius:16px; box-shadow:var(--shadow);
+  padding:16px 14px; text-align:center}
+.stat-cell b{display:block; font-size:21px; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+.stat-cell small{display:block; margin-top:3px; font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--secondary)}
+.zone-table{width:100%; border-collapse:collapse; font-size:13.5px; margin-top:18px;
+  background:var(--panel); border:1px solid var(--separator); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow)}
+.zone-table th{font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--secondary);
+  text-align:left; padding:13px 14px; background:var(--panel-2); border-bottom:1px solid var(--separator); white-space:nowrap}
+.zone-table td{padding:13px 14px; border-bottom:1px solid var(--separator); vertical-align:top; line-height:1.45}
+.zone-table tr:last-child td{border-bottom:0}
+.zone-table .zid{font-family:var(--mono); font-weight:700; white-space:nowrap}
+.zone-table .zid i{display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:8px}
+.zone-table .num{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:nowrap}
+.zone-table .role{color:var(--secondary); min-width:220px}
+.arch-note{font-size:13px; color:var(--secondary); margin-top:12px}
+.vector-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:18px}
+.vector{background:var(--panel); border:1px solid var(--separator); border-radius:var(--radius); box-shadow:var(--shadow); padding:22px}
+.vector .vdot{width:38px; height:38px; border-radius:12px; display:grid; place-items:center; margin-bottom:14px}
+.vector .vdot svg{width:20px; height:20px}
+.vector h4{font-size:16.5px; font-weight:700; letter-spacing:-.01em; margin:0}
+.vector .vsub{font-size:12px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; margin-top:3px}
+.vector p{font-size:14px; line-height:1.6; color:var(--secondary); margin:10px 0 0}
+.vector p b{color:var(--label); font-weight:600}
+.status-list{list-style:none; margin:18px 0 0; padding:0; display:flex; flex-direction:column; gap:10px}
+.status-list li{display:flex; gap:13px; align-items:flex-start; background:var(--panel); border:1px solid var(--separator);
+  border-radius:16px; box-shadow:var(--shadow); padding:16px 18px; font-size:15px; line-height:1.55}
+.status-list .check{width:24px; height:24px; flex:0 0 auto; border-radius:50%; background:var(--green); color:#fff;
+  display:grid; place-items:center; margin-top:1px}
+.status-list .check svg{width:13px; height:13px}
+.status-list b{font-weight:600}
+.arch-cta{margin-top:26px; text-align:center}
+.arch-foot{margin-top:64px; padding-top:22px; border-top:1px solid var(--separator);
+  text-align:center; font-size:13px; color:var(--secondary)}
+
+/* ---------- Framework page extras ---------- */
+.prob-list{display:flex; flex-direction:column; gap:12px; margin-top:18px}
+.prob{background:var(--panel); border:1px solid var(--separator); border-radius:var(--radius); box-shadow:var(--shadow); padding:22px 24px}
+.prob h4{font-size:16.5px; font-weight:700; letter-spacing:-.01em; margin:0 0 10px}
+.prob .part{display:grid; grid-template-columns:128px 1fr; gap:14px; padding:10px 0 2px; border-top:1px solid var(--separator); margin-top:10px}
+.prob .part:first-of-type{border-top:0; margin-top:0; padding-top:2px}
+.prob .plabel{font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding-top:3px}
+.prob .part.p .plabel{color:var(--red)}
+.prob .part.s .plabel{color:var(--green)}
+.prob .part p{margin:0; font-size:14.5px; line-height:1.6; color:var(--secondary)}
+.prob .part p b{color:var(--label); font-weight:600}
+.layer-list{display:flex; flex-direction:column; gap:12px; margin-top:18px}
+.layer-list .arch-card{margin-top:0}
+.layer-head{display:flex; align-items:center; gap:12px; margin-bottom:2px}
+.layer-head .lnum{font-family:var(--mono); font-size:12px; font-weight:700; color:#fff; background:var(--accent);
+  border-radius:9px; padding:4px 10px; flex:0 0 auto; white-space:nowrap}
+.layer-head h4{margin:0}
+.tag-list{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px}
+.tag-list span{font-size:12px; font-weight:600; color:var(--secondary); background:var(--inset); border-radius:999px; padding:5px 11px}
+.tag-list span b{color:var(--label); font-weight:600}
+.pipeline{display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-top:14px}
+.pipeline span{font-size:12.5px; font-weight:600; background:var(--panel-2); border:1px solid var(--separator); border-radius:10px; padding:7px 12px}
+.pipeline span.arr{border:0; background:none; padding:0; color:var(--tertiary); font-weight:400}
+.scale-row{display:flex; flex-wrap:wrap; gap:6px; margin-top:14px}
+.scale-row span{font-size:12px; font-weight:600; color:var(--secondary); background:var(--inset); border-radius:999px; padding:5px 11px}
+.scale-row span b{color:var(--label)}
+.roadmap{list-style:none; margin:18px 0 0; padding:0; display:flex; flex-direction:column; gap:10px}
+.roadmap li{display:flex; gap:14px; align-items:flex-start; background:var(--panel); border:1px solid var(--separator);
+  border-radius:16px; box-shadow:var(--shadow); padding:16px 18px}
+.roadmap .phase{font-family:var(--mono); font-size:12px; font-weight:700; color:var(--accent);
+  background:color-mix(in srgb, var(--accent) 10%, var(--panel)); border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius:9px; padding:4px 9px; flex:0 0 auto; margin-top:1px; white-space:nowrap}
+.roadmap b{font-weight:600; display:block; font-size:15px}
+.roadmap p{margin:3px 0 0; font-size:14px; line-height:1.55; color:var(--secondary)}
+@media (max-width:760px){
+  .prob .part{grid-template-columns:1fr; gap:3px}
+  .callouts, .vector-grid{grid-template-columns:1fr}
+  .stat-row{grid-template-columns:1fr 1fr}
+  .zone-table, .zone-table tbody, .zone-table tr, .zone-table td{display:block; width:100%}
+  .zone-table thead{display:none}
+  .zone-table{border:0; background:transparent; box-shadow:none; overflow:visible}
+  .zone-table tr{background:var(--panel); border:1px solid var(--separator); border-radius:16px; box-shadow:var(--shadow); margin-bottom:10px; padding:8px 4px}
+  .zone-table td{border-bottom:0; padding:7px 14px; display:flex; justify-content:space-between; gap:16px; text-align:right}
+  .zone-table td::before{content:attr(data-label); font-size:11px; font-weight:700; letter-spacing:.05em;
+    text-transform:uppercase; color:var(--secondary); text-align:left; padding-top:2px; flex:0 0 auto}
+  .zone-table td.zid{justify-content:flex-start; font-size:15px}
+  .zone-table td.zid::before{display:none}
+  .zone-table td.role{text-align:right; min-width:0}
+  .arch-inner{padding:32px 16px 56px}
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1180px){
+  .workspace{grid-template-columns:264px minmax(0,1fr) 272px}
+}
+@media (max-width:960px){
+  body{overflow:auto}
+  .workspace{display:flex; flex-direction:column; padding:10px; gap:10px}
+  .stage{order:-1; height:56dvh; min-height:380px; flex:0 0 auto}
+  .panel{overflow:visible}
+  .stats{margin-left:0}
+  .brand p{display:none}
+  .legend{display:none}
+  .engine{margin-top:22px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-dot" aria-hidden="true"></span>
+    <div>
+      <h1>Entrofield <span>Map System</span></h1>
+      <p>Search-Theory Training Simulator · archived demo v1.0.0 — retired, do not use as the product</p>
+    </div>
+  </div>
+  <nav class="viewtabs" aria-label="Views">
+    <button id="tab-sim" type="button" aria-pressed="true">Training scenario</button>
+    <button id="tab-arch" type="button" aria-pressed="false">System &amp; search theory</button>
+    <button id="tab-fw" type="button" aria-pressed="false">Method</button>
+  </nav>
+  <div class="stats" id="sim-stats" role="group" aria-label="Training scenario metrics">
+    <div class="stat"><small>Tick</small><b id="stat-tick">0</b></div>
+    <div class="stat"><small>Uncertainty H(P)</small><b id="stat-entropy" class="hot">0.000 bits</b></div>
+    <div class="stat"><small>Nodes surf / sub</small><b id="stat-nodes">0 / 0</b></div>
+    <div class="stat"><small>Edges</small><b id="stat-edges">0</b></div>
+    <div class="stat"><small>Zoom</small><b id="stat-zoom">100%</b></div>
+  </div>
+</header>
+
+<div class="prototype-banner" style="background:#fff3cd;color:#664d03;border-bottom:1px solid #ffe69c;padding:8px 18px;font-size:14px;text-align:center;" role="note">Archived pre-SAR demo — standalone, not connected to the Entrofield server. Its generator builds its own 370-node map; the server builds 320 nodes / 650 edges.</div>
+
+<div class="workspace" id="view-sim">
+
+  <!-- LEFT: tools & maps -->
+  <aside class="panel" aria-label="Tools and maps">
+    <section class="section">
+      <div class="section-head"><h2>Tools</h2></div>
+      <div class="tools" role="group" aria-label="Search tools">
+        <button class="tool" id="tool-select" type="button" aria-pressed="true">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l7.5 18 2.2-7.3L21 11.5z"/></svg></span>
+          <span><b>Select &amp; Edit</b><small>Move nodes, pan the map, open properties</small></span>
+          <span class="key">V</span>
+        </button>
+        <button class="tool" id="tool-node" type="button" aria-pressed="false">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+          <span><b>Add Node</b><small>Double-click the map to place a node</small></span>
+          <span class="key">N</span>
+        </button>
+        <button class="tool" id="tool-edge" type="button" aria-pressed="false">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><path d="M7.3 16.7L16.7 7.3"/></svg></span>
+          <span><b>Build Link</b><small>Drag from one node to another</small></span>
+          <span class="key">E</span>
+        </button>
+        <button class="tool" id="tool-scan" type="button" aria-pressed="false">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
+          <span><b>Sweep (search scan)</b><small>Click to sweep an area and clear its probability-of-area</small></span>
+          <span class="key">S</span>
+        </button>
+        <button class="tool" id="tool-lock" type="button" aria-pressed="false">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span>
+          <span><b>Cordon</b><small>Click a node to cordon it and block movement and diffusion</small></span>
+          <span class="key">L</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>New nodes go to</h2></div>
+      <div class="segmented" role="group" aria-label="New-node layer">
+        <button id="placement-surface" type="button" aria-pressed="true"><span class="dot" style="background:#00c7e8"></span>Surface</button>
+        <button id="placement-underground" type="button" aria-pressed="false"><span class="dot" style="background:#e04fd8"></span>Subterranean</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Maps</h2><button class="text-btn" id="btn-clear" type="button">Clear map</button></div>
+      <button class="preset featured" id="preset-assembly" type="button">
+        <span class="row"><b>Integrated Assembly</b><span class="pill">320 NODES</span></span>
+        <p>The full scenario: zones Z1–Z6 across both layers, 12 vertical access points, 650 edges, probability-of-area seeded in Z3 Residential.</p>
+      </button>
+      <button class="preset" id="preset-symmetric" type="button">
+        <span class="row"><b>Symmetric Training Field</b><span class="pill soft">10 NODES</span></span>
+        <p>Two mirrored grids joined by three access points. Good for learning the simulator.</p>
+      </button>
+      <button class="preset" id="preset-ambiguity" type="button">
+        <span class="row"><b>Uncertainty Training Map</b><span class="pill soft">8 NODES</span></span>
+        <p>Chokepoints on both layers. Watch search uncertainty fall as sweeps land.</p>
+      </button>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Probability-of-area source</h2></div>
+      <p class="sub">Seed where the subject is most likely to be, then run the simulation and watch the probability-of-area field spread.</p>
+      <div class="chip-row">
+        <button id="prob-uniform" type="button">Uniform</button>
+        <button id="prob-z3" type="button">Z3 Residential</button>
+        <button id="prob-random" type="button">Random pulse</button>
+      </div>
+    </section>
+
+    <div class="engine">
+      <div class="section-head"><h2>Run the scenario</h2></div>
+      <div class="row">
+        <button class="btn btn-primary" id="sim-play-pause" type="button" style="flex:1">
+          <span id="play-pause-icon" aria-hidden="true">▶</span><span id="play-pause-text">Start simulation</span>
+        </button>
+        <button class="btn btn-secondary" id="btn-step" type="button">Step</button>
+      </div>
+      <div class="speed">
+        <label for="tick-speed">Incident clock speed</label>
+        <select id="tick-speed">
+          <option value="1500">Slow · 1.5s</option>
+          <option value="800" selected>Standard · 0.8s</option>
+          <option value="300">Fast · 0.3s</option>
+          <option value="100">Hyper · 0.1s</option>
+        </select>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER: map -->
+  <section class="stage" aria-label="Map">
+    <div id="canvas-wrapper">
+      <canvas id="entrofield-canvas"></canvas>
+    </div>
+    <div class="stage-top">
+      <div class="glass" aria-label="Layers">
+        <span class="chip"><span class="dot" style="background:#00c7e8"></span>Surface · Z 0</span>
+        <span class="chip"><span class="dot" style="background:#e04fd8"></span>Subterranean · Z −1</span>
+        <span class="chip"><span class="dot" style="background:#39ff14"></span>Probability flow</span>
+      </div>
+      <div class="glass" aria-label="View controls">
+        <label><input type="checkbox" id="show-labels" checked>Labels</label>
+        <button id="btn-zoom-in" type="button" aria-label="Zoom in">+</button>
+        <button id="btn-zoom-out" type="button" aria-label="Zoom out">−</button>
+        <button class="wide" id="btn-zoom-reset" type="button">Reset view</button>
+      </div>
+    </div>
+    <div class="legend" aria-label="Zone legend">
+      <span><i style="background:#ff4500"></i>Z1 Urban centre · dense</span>
+      <span><i style="background:#ffaa00"></i>Z2 Commercial district · exposed grid</span>
+      <span><i style="background:#10b981"></i>Z3 Residential · false loops</span>
+      <span><i style="background:#8e9bb0"></i>Z4 Industrial · chokepoints</span>
+      <span><i style="background:#06b6d4"></i>Z5 Transit · linear speed</span>
+      <span><i style="background:#6366f1"></i>Z6 Peripheral · outer edge</span>
+    </div>
+    <div class="stage-hint"><p id="instruction-hint"><b>Select:</b> Drag nodes to move them. Drag empty space to pan. Scroll or pinch to zoom.</p></div>
+  </section>
+
+  <!-- RIGHT: inspector -->
+  <aside class="panel" aria-label="Inspector">
+    <section class="section">
+      <div class="section-head"><h2>Inspector</h2></div>
+      <div id="property-panel">
+        <div class="empty">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l7.5 18 2.2-7.3L21 11.5z"/></svg></span>
+          <p>Select a node or a pathway on the map to edit its properties here.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Training constants</h2></div>
+      <div class="slider-block">
+        <div class="field" style="margin:0">
+          <label for="slider-scan-radius">Sweep radius <b id="label-val-scan" style="color:var(--cyan)">120 m</b></label>
+          <input id="slider-scan-radius" type="range" min="40" max="250" value="120">
+          <p class="note">Area cleared by each sweep.</p>
+        </div>
+      </div>
+      <div class="slider-block">
+        <div class="field" style="margin:0">
+          <label for="slider-diffusion">Diffusion rate <b id="label-val-diffusion" style="color:var(--green)">0.15</b></label>
+          <input id="slider-diffusion" type="range" min="0" max="100" value="15">
+          <p class="note">How fast probability bleeds into neighbouring nodes each tick.</p>
+        </div>
+      </div>
+      <div class="slider-block">
+        <div class="field" style="margin:0">
+          <label for="slider-decay">Decay floor <b id="label-val-decay">0.05</b></label>
+          <input id="slider-decay" type="range" min="0" max="100" value="5">
+          <p class="note">Probability lost to background noise each tick.</p>
+        </div>
+      </div>
+      <div class="slider-block">
+        <div class="field" style="margin:0">
+          <label for="slider-lock-amp">Cordon amplification <b id="label-val-lock" style="color:var(--red)">2.5×</b></label>
+          <input id="slider-lock-amp" type="range" min="10" max="50" value="25">
+          <p class="note">Noise multiplier applied around cordoned nodes.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Where the probability is</h2></div>
+      <div class="kv"><span>Surface POA</span><b id="density-surface" style="color:var(--cyan)">—</b></div>
+      <div class="kv"><span>Subterranean POA</span><b id="density-underground" style="color:var(--magenta)">—</b></div>
+      <div class="kv"><span>Peak node</span><b id="peak-node-density" style="color:var(--green)">—</b></div>
+    </section>
+
+    <section class="section guide">
+      <div class="section-head"><h2>How it works</h2></div>
+      <ol>
+        <li><b>Seed</b> — probability starts concentrated, e.g. in Z3 Residential.</li>
+        <li><b>Run</b> — each tick, the probability-of-area field spreads along edges. Search uncertainty H(P) rises as it spreads and falls as sweeps narrow it down.</li>
+        <li><b>Intervene</b> — sweep areas to rule them out, cordon nodes to block movement and diffusion, and watch the highest-POA node move.</li>
+      </ol>
+    </section>
+  </aside>
+</div>
+
+<!-- ARCHITECTURE VIEW -->
+<main id="view-arch" hidden aria-label="Entrofield System and Search Theory Brief">
+  <div class="arch-inner">
+
+    <div class="arch-hero">
+      <p class="arch-eyebrow">System &amp; Search Theory Brief</p>
+      <h2>Entrofield</h2>
+      <p class="classif">Search-Theory Training Simulator</p>
+      <p class="author">Author · <b>Jonathan M. M. Kayomba</b></p>
+      <div class="arch-meta">
+        <span>Classification · <b>System Brief</b></span>
+        <span>Topology · <b>320 nodes · dual layer</b></span>
+        <span>Prototype · <b>Training only</b></span>
+      </div>
+    </div>
+
+    <!-- 1 · Core Concept -->
+    <section class="arch-section">
+      <div class="arch-kicker"><span class="arch-num">01</span><h3>Core Concept &amp; Vision</h3></div>
+      <p class="lede">Entrofield is a <b>search-theory training simulator</b> built on dual-layer graph spatial logic — not a game.</p>
+      <p class="body">It models search under controlled uncertainty: a <b>Subject</b> — a simulated missing person whose sheltering and evasive movement is a training stressor, not typical lost-person behaviour — moves through spatial ambiguity and the subterranean network, while <b>Search teams</b> and a <b>Search manager</b> use probability-of-area (POA) updates, sweeps, and cordons to narrow the search area.</p>
+      <p class="body">The system is a single-process, tick-driven, standard-library-only prototype with three components:</p>
+      <div class="formula">Entrofield = { Search simulation core + Incident interface (AIP) + MCP server over stdio }</div>
+      <div class="layer-stack" aria-label="The three Entrofield components">
+        <span>Search Simulation Core</span><span class="plus">+</span>
+        <span>Incident Interface (AIP)</span><span class="plus">+</span>
+        <span>MCP Server (stdio)</span><span class="plus">+</span>
+        <span>Training Scenario Builder</span><span class="plus">+</span>
+        <span>State Deltas &amp; Telemetry</span>
+      </div>
+    </section>
+
+    <!-- 2 · Mathematics -->
+    <section class="arch-section">
+      <div class="arch-kicker"><span class="arch-num">02</span><h3>Mathematical &amp; Systemic Foundations</h3></div>
+
+      <div class="arch-card">
+        <h4>Authoritative State Evolution</h4>
+        <p>All transitions execute on a <b>single-process tick loop</b>, advancing the search state S<sub>t</sub> based on validated search-tasking actions A<sub>t</sub> and controlled stochastic variance ε:</p>
+        <div class="formula">S<sub>t+1</sub> = F(S<sub>t</sub>, A<sub>t</sub>, ε)
+          <small>S<sub>t</sub> — state at tick t &nbsp;·&nbsp; A<sub>t</sub> — validated search-tasking actions &nbsp;·&nbsp; ε — stochastic variance &nbsp;·&nbsp; F — authoritative transition function</small>
+        </div>
+      </div>
+
+      <div class="arch-card">
+        <h4>Search Uncertainty — Entropy as a Secondary Readout</h4>
+        <p>Rather than relying on arbitrary timers or static spawn rules, Entrofield tracks search uncertainty with <b>Shannon Entropy</b> H(P<sub>t</sub>), calculated across the live probability-of-area field P<sub>t</sub>. Entropy is a secondary readout, not the tasking method — search managers task by POA, POD, and POS:</p>
+        <div class="formula">H<sub>min</sub> &lt; H(P<sub>t</sub>) &lt; H<sub>max</sub>
+          <small>The belief field must stay inside the entropy band — neither collapsed nor saturated.</small>
+        </div>
+        <div class="callouts">
+          <div class="callout low">
+            <span class="tag">H(P<sub>t</sub>) → H<sub>min</sub></span>
+            <p>The POA field collapses too fast, and search teams would stop searching too early.</p>
+          </div>
+          <div class="callout high">
+            <span class="tag">H(P<sub>t</sub>) → H<sub>max</sub></span>
+            <p>Uncertainty saturates the graph, and the search area stays too wide to task.</p>
+          </div>
+        </div>
+        <p>Four training constants shape this behaviour — the same constants you can tune live in the simulator:</p>
+        <div class="defs">
+          <div class="kv"><span><b class="fn" style="font-family:var(--mono)">diffusionRate</b></span><b>Entropy diffusion</b></div>
+          <div class="kv"><span><b class="fn" style="font-family:var(--mono)">decayFloor</b></span><b>Entropy decay floor</b></div>
+          <div class="kv"><span><b class="fn" style="font-family:var(--mono)">scanRadius</b></span><b>Sweep radius</b></div>
+          <div class="kv"><span><b class="fn" style="font-family:var(--mono)">lockAmplifier</b></span><b>Cordon amplification</b></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 · Topology -->
+    <section class="arch-section">
+      <div class="arch-kicker"><span class="arch-num">03</span><h3>Spatial Topology — The 320-Node Integrated Map</h3></div>
+      <p class="body">The search area is modeled as a multi-layered graph <b>G = (V, E, L)</b>, split across two layers: the <b>Surface (Z:0)</b> and the <b>Subterranean (Z:−1)</b> — the subterranean layer is an optional subsurface module (cave rescue, drains, basements, mine workings).</p>
+      <div class="formula">G = (V, E, L)</div>
+      <div class="stat-row">
+        <div class="stat-cell"><b>320</b><small>Vertices · V</small></div>
+        <div class="stat-cell"><b>650</b><small>Edges · E</small></div>
+        <div class="stat-cell"><b>2</b><small>Layers · Z:0 / Z:−1</small></div>
+        <div class="stat-cell"><b>12</b><small>Vertical access points</small></div>
+      </div>
+
+      <table class="zone-table">
+        <thead>
+          <tr><th scope="col">Zone</th><th scope="col">Sector</th><th scope="col">Nodes</th><th scope="col">Visibility α</th><th scope="col">Noise ν</th><th scope="col">Search role</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="zid"><i style="background:#ff4500"></i>Z1</td>
+            <td data-label="Sector">Urban centre</td>
+            <td class="num" data-label="Nodes">80</td>
+            <td class="num" data-label="Visibility α">0.40</td>
+            <td class="num" data-label="Noise ν">0.80</td>
+            <td class="role" data-label="Role">Dense urban centre; POA spreads fast and search uncertainty spikes.</td>
+          </tr>
+          <tr>
+            <td class="zid"><i style="background:#ffaa00"></i>Z2</td>
+            <td data-label="Sector">Commercial district</td>
+            <td class="num" data-label="Nodes">60</td>
+            <td class="num" data-label="Visibility α">0.80</td>
+            <td class="num" data-label="Noise ν">0.30</td>
+            <td class="role" data-label="Role">Open grid; high visibility, POA falls fast under sweeps.</td>
+          </tr>
+          <tr>
+            <td class="zid"><i style="background:#10b981"></i>Z3</td>
+            <td data-label="Sector">Residential sector</td>
+            <td class="num" data-label="Nodes">70</td>
+            <td class="num" data-label="Visibility α">0.30</td>
+            <td class="num" data-label="Noise ν">0.60</td>
+            <td class="role" data-label="Role">Where the subject is seeded; irregular false loops, dead ends, low visibility.</td>
+          </tr>
+          <tr>
+            <td class="zid"><i style="background:#8e9bb0"></i>Z4</td>
+            <td data-label="Sector">Industrial / chokepoint sector</td>
+            <td class="num" data-label="Nodes">40</td>
+            <td class="num" data-label="Visibility α">0.50</td>
+            <td class="num" data-label="Noise ν">0.50</td>
+            <td class="role" data-label="Role">Degree-2 chokepoints; cordons here commit the search.</td>
+          </tr>
+          <tr>
+            <td class="zid"><i style="background:#06b6d4"></i>Z5</td>
+            <td data-label="Sector">Transit Spine</td>
+            <td class="num" data-label="Nodes">30</td>
+            <td class="num" data-label="Visibility α">0.70</td>
+            <td class="num" data-label="Noise ν">0.20</td>
+            <td class="role" data-label="Role">Fast linear route connecting zones across both layers.</td>
+          </tr>
+          <tr>
+            <td class="zid"><i style="background:#6366f1"></i>Z6</td>
+            <td data-label="Sector">Peripheral sector</td>
+            <td class="num" data-label="Nodes">40</td>
+            <td class="num" data-label="Visibility α">0.90</td>
+            <td class="num" data-label="Noise ν">0.10</td>
+            <td class="role" data-label="Role">Sparse outer boundary with minimal cover.</td>
+          </tr>
+          <tr>
+            <td class="zid"><i style="background:#e04fd8"></i>UG</td>
+            <td data-label="Sector">Subterranean network</td>
+            <td class="num" data-label="Nodes">60*</td>
+            <td class="num" data-label="Visibility α">0.20</td>
+            <td class="num" data-label="Noise ν">0.70</td>
+            <td class="role" data-label="Role">Optional subsurface network linked via 12 vertical access points; high movement cost (w = 1.3).</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="arch-note">* 10 of the 30 Transit Spine nodes reside within the subterranean layer.</p>
+    </section>
+
+    <!-- 4 · Search Loop -->
+    <section class="arch-section">
+      <div class="arch-kicker"><span class="arch-num">04</span><h3>The Search Loop</h3></div>
+      <p class="body">Three active roles and one assessor, sharing one probability-of-area field.</p>
+      <div class="vector-grid">
+        <article class="vector">
+          <span class="vdot" style="background:color-mix(in srgb, #10b981 14%, var(--panel)); color:#10b981"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><path d="M4 4l16 16"/></svg></span>
+          <h4>Subject</h4>
+          <p class="vsub" style="color:#10b981">Shelter · Training stressor</p>
+          <p>Starts in low-visibility sectors (<b>Z3</b>). Sheltering, wandering, and — as a training stressor only — evasive movement through the subterranean network and the <b>Z5 Transit Spine</b>. A typical lost person does not evade searchers.</p>
+        </article>
+        <article class="vector">
+          <span class="vdot" style="background:color-mix(in srgb, #06b6d4 14%, var(--panel)); color:#06b6d4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
+          <h4>Search team</h4>
+          <p class="vsub" style="color:#06b6d4">Sweep · Narrow</p>
+          <p>Deploys from high-visibility sectors (<b>Z2 / Z5</b>), runs sweeps (<b>SWEEP</b>) to rule out searched areas, and narrows the remaining probability-of-area toward cordoned sectors.</p>
+        </article>
+        <article class="vector">
+          <span class="vdot" style="background:color-mix(in srgb, #ff4500 12%, var(--panel)); color:#ff4500"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span>
+          <h4>Search manager</h4>
+          <p class="vsub" style="color:#ff4500">Aggregate · Cordon</p>
+          <p>Aggregates sweep results and cordons (<b>CORDON</b>) sectors to isolate them and focus search effort.</p>
+        </article>
+      </div>
+      <p class="body"><b>Assessor</b> — observes the exercise and leads the debrief; does not task search teams.</p>
+    </section>
+
+    <!-- 5 · Status -->
+    <section class="arch-section">
+      <div class="arch-kicker"><span class="arch-num">05</span><h3>Current Implementation Status</h3></div>
+      <p class="body">The interactive Entrofield map builder &amp; training simulation prototype includes:</p>
+      <ul class="status-list">
+        <li><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><span><b>Full topology, procedurally assembled</b> — the demo's own 6-zone dual-layer graph, built on demand. Note: this demo's generator builds 370 nodes; the Entrofield server builds 320 nodes / 650 edges.</span></li>
+        <li><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><span><b>Live probability mathematics</b> — probability-of-area diffusion and search-uncertainty H(P<sub>t</sub>) calculation on every tick.</span></li>
+        <li><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><span><b>Full tasking toolset</b> — sweeps, cordons, field seeding tools, and live node and edge inspection.</span></li>
+      </ul>
+      <div class="arch-cta">
+        <button class="btn btn-primary" id="btn-open-sim" type="button">Open the Training Scenario</button>
+      </div>
+    </section>
+
+    <footer class="arch-foot">
+      Entrofield — System &amp; Search Theory Brief · Jonathan M. M. Kayomba<br>
+      Search-Theory Training Simulator (archived demo)
+    </footer>
+
+  </div>
+</main>
+
+<main id="view-fw" hidden aria-label="Entrofield Training Method, version 2.0">
+  <div class="arch-inner">
+
+    <div class="arch-hero">
+      <p class="arch-eyebrow">Training Method</p>
+      <h2>Entrofield</h2>
+      <p class="classif">Training Method, Problem Statement &amp; Search-Theory Framework</p>
+      <p class="author">Author · <b>Jonathan M. M. Kayomba</b></p>
+      <div class="arch-meta">
+        <span>Version · <b>2.0</b></span>
+        <span>Document · <b>Architectural Specification</b></span>
+        <span>Exercises · <b>Up to 50 participants</b></span>
+      </div>
+    </div>
+
+    <!-- 1 · Definition -->
+    <section class="arch-section">
+      <div class="arch-kicker"><span class="arch-num">01</span><h3>What the Project Is</h3></div>
+      <p class="lede">Entrofield is a <b>search-theory training simulator</b> built on graph-based spatial logic with a probability-of-area field and search-tasking actions.</p>
+      <p class="body">Rather than operating as a monolithic game client or a simple spatial sandbox, Entrofield is a <b>single-process, tick-driven prototype with three components</b> synchronized through one deterministic state loop:</p>
+      <div class="formula">Entrofield = { Search simulation core + Incident interface (AIP) + MCP server over stdio }</div>
+      <div class="layer-stack" aria-label="The three Entrofield components">
+        <span>Search Simulation Core</span><span class="plus">+</span>
+        <span>Incident Interface (AIP)</span><span class="plus">+</span>
+        <span>MCP Server (stdio)</span><span class="plus">+</span>
+        <span>Training Scenario Builder</span><span class="plus">+</span>
+        <span>State Deltas &amp; Telemetry</span>
+      </div>
+      <p class="body">At its core, Entrofield models <b>search under controlled uncertainty</b>. Instead of tracking a subject purely through static line-of-sight or deterministic coordinate checks, the engine maintains a <b>live probability-of-area field (P<sub>t</sub>)</b> across a dual-layer graph, governing how search uncertainty spreads, decays, and narrows in real time.</p>
+      <div class="formula">G = (V, E, L)
+        <small>V — vertices &nbsp;·&nbsp; E — edges &nbsp;·&nbsp; L — layers &nbsp;·&nbsp; P<sub>t</sub> — the live probability-of-area field carried across the graph</small>
+      </div>
+    </section>
+
+    <!-- 2 · Applications -->
+    <section class="arch-section">
+      <div class="arch-kicker"><span class="arch-num">02</span><h3>What It Is Used For</h3></div>
+      <p class="body">Entrofield supports search-theory training across three areas.</p>
+      <div class="vector-grid">
+        <article class="vector">
+          <h4>Search-Theory Training</h4>
+          <p>Trains search tasking for volunteer search-and-rescue teams: a <b>Subject</b>, <b>Search teams</b>, and a <b>Search manager</b> practise sweeps (<b>SWEEP</b>), sheltering (<b>SHELTER</b>), and cordons (<b>CORDON</b>) on a shared probability-of-area field.</p>
+          <div class="scale-row">
+            <span>Small exercise · <b>5–10</b></span>
+            <span>Standard · <b>20–30</b></span>
+            <span>Large · <b>up to 50 participants</b></span>
+          </div>
+        </article>
+        <article class="vector">
+          <h4>Search &amp; Containment Training</h4>
+          <p>A training testbed for evaluating <b>search-and-cordon strategies</b> over urban and subterranean graph networks. It shows how search uncertainty shifts when <b>chokepoints are cordoned</b> or high-speed transit corridors are searched.</p>
+        </article>
+        <article class="vector">
+          <h4>Training Telemetry &amp; Debrief Analytics</h4>
+          <p>Captures exercise records, probability-of-area <b>heatmaps</b>, search-team routes, and full <b>tick-by-tick deterministic replays</b> for debrief.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3 · Problems solved -->
+    <section class="arch-section">
+      <div class="arch-kicker"><span class="arch-num">03</span><h3>Core Problems Solved</h3></div>
+      <p class="body">Traditional search-training exercises frequently break down due to four structural flaws. Entrofield addresses each one directly.</p>
+      <div class="prob-list">
+        <article class="prob">
+          <h4>Premature Certainty vs. Unsearchable Areas</h4>
+          <div class="part p">
+            <span class="plabel">The Problem</span>
+            <p>In standard search exercises, a single early find often ends the exercise — or, conversely, a subject that keeps moving creates an exercise with no resolution.</p>
+          </div>
+          <div class="part s">
+            <span class="plabel">The Entrofield Solution</span>
+            <p>Search uncertainty is tracked with <b>Shannon Entropy H(P<sub>t</sub>)</b>, kept inside a training band (<b>H<sub>min</sub> &lt; H(P<sub>t</sub>) &lt; H<sub>max</sub></b>). Zone attributes — visibility (α), noise (ν), and probability decay — balance certainty against ambiguity, so the exercise neither ends too early nor stagnates.</p>
+          </div>
+        </article>
+        <article class="prob">
+          <h4>Static, Predictable Map Topologies</h4>
+          <div class="part p">
+            <span class="plabel">The Problem</span>
+            <p>Conventional training maps rely on uniform geometry that teams quickly memorize, reducing tasking to repetitive route execution.</p>
+          </div>
+          <div class="part s">
+            <span class="plabel">The Entrofield Solution</span>
+            <p>Entrofield uses a <b>6-zone topology</b> paired with an optional subterranean layer connected via <b>12 vertical access points</b>. Blending dense urban hubs (<b>Z1</b>), false-loop residential sectors (<b>Z3</b>), exposed grids (<b>Z2</b>), transit spines (<b>Z5</b>), and degree-2 chokepoints (<b>Z4</b>) forces search managers into continuous tasking decisions.</p>
+          </div>
+        </article>
+        <article class="prob">
+          <h4>State Drift Between Clients</h4>
+          <div class="part p">
+            <span class="plabel">The Problem</span>
+            <p>Multi-client training tools are vulnerable to state drift when each client keeps its own copy of the search area.</p>
+          </div>
+          <div class="part s">
+            <span class="plabel">The Entrofield Solution</span>
+            <p><b>Single-Process State Authority</b> — S<sub>t+1</sub> = F(S<sub>t</sub>, A<sub>t</sub>, ε). One authoritative simulation holds the state; clients receive state deltas (ΔS), backed by server-side action rate limiting and movement/sweep validation.</p>
+          </div>
+        </article>
+        <article class="prob">
+          <h4>Monolithic Coupling Between Logic and Rendering</h4>
+          <div class="part p">
+            <span class="plabel">The Problem</span>
+            <p>Tying search rules directly to a specific rendering engine limits reuse and prevents headless simulation testing.</p>
+          </div>
+          <div class="part s">
+            <span class="plabel">The Entrofield Solution</span>
+            <p>Complete <b>decoupling of the simulation core from the interface</b>, enabling the same engine to drive the web demo, headless runs, and MCP clients.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4 · Five-layer architecture -->
+    <section class="arch-section">
+      <div class="arch-kicker"><span class="arch-num">04</span><h3>System Architecture</h3></div>
+      <p class="body">Three components, each with a single responsibility, synchronized through one tick-driven state loop. The five cards below are the parts inside those components.</p>
+      <div class="layer-list">
+
+        <div class="arch-card">
+          <div class="layer-head"><span class="lnum">PART 1</span><h4>Search Simulation Core — Authoritative Engine</h4></div>
+          <p>Executes deterministic and stochastic state evolution of the graph world.</p>
+          <div class="formula">S<sub>t+1</sub> = F(S<sub>t</sub>, A<sub>t</sub>, ε)
+            <small>The state transition equation — every search-state change passes through it.</small>
+          </div>
+          <div class="tag-list" aria-label="Components">
+            <span><b>Graph Engine</b> · vertices, edges, layers</span>
+            <span><b>Probability-of-Area Engine</b> · POA diffusion</span>
+            <span><b>Uncertainty Engine</b> · search-uncertainty tracking</span>
+            <span><b>Tasking Resolution Engine</b></span>
+            <span><b>Cordon Engine</b> · sector isolation</span>
+          </div>
+        </div>
+
+        <div class="arch-card">
+          <div class="layer-head"><span class="lnum">PART 2</span><h4>Search Logic — Rules &amp; Roles</h4></div>
+          <p>Enforces the exercise lifecycle, role rules, and debrief conditions.</p>
+          <p><b>Subject —</b> starts in low-visibility sectors (Z3); sheltering, wandering, and (training stressor only) evasive movement through the subterranean layer or Z5 Transit Spine.</p>
+          <p><b>Search team —</b> deploys from high-visibility sectors (Z2 / Z5), runs sweeps (SWEEP) to rule out searched areas, and narrows the remaining POA toward cordoned sectors (Z4 / Z6).</p>
+          <p><b>Search manager —</b> aggregates sweep results and cordons (CORDON) sectors to isolate them and focus search effort.</p>
+        </div>
+
+        <div class="arch-card">
+          <div class="layer-head"><span class="lnum">PART 3</span><h4>Incident Interface (AIP) &amp; MCP Server — State Deltas</h4></div>
+          <p>Shares state from the single-process simulation to clients using tick-based state deltas (ΔS). No network transport: the AIP is an in-process interface, and the MCP server runs over stdio.</p>
+          <div class="formula">S<sub>client</sub> ≈ S<sub>server</sub> + ε<sub>net</sub>
+            <small>The update model — a client tracks the server state through state deltas.</small>
+          </div>
+          <div class="pipeline" aria-label="State-delta pipeline">
+            <span>Server State</span><span class="arr">→</span>
+            <span>Diff Engine · ΔS = S<sub>t</sub> − S<sub>t−1</sub></span><span class="arr">→</span>
+            <span>State Delta Packet</span><span class="arr">→</span>
+            <span>Client Merge</span><span class="arr">→</span>
+            <span>Node Interpolation</span>
+          </div>
+        </div>
+
+        <div class="arch-card">
+          <div class="layer-head"><span class="lnum">PART 4</span><h4>Training Interface — Web Demo</h4></div>
+          <p>Visualizes the search map, POA field, and training controls while capturing validated search-tasking inputs.</p>
+          <div class="tag-list" aria-label="Interface components">
+            <span>Dual-layer Graph Renderer</span>
+            <span>State Store</span>
+            <span>Prediction / Smoothing Layer</span>
+            <span>Search HUD</span>
+          </div>
+          <p style="margin-top:14px">Validated search inputs:</p>
+          <div class="tag-list" aria-label="Validated search inputs">
+            <span><b>RELOCATE</b></span><span><b>SWEEP</b></span><span><b>SHELTER</b></span><span><b>TIME_MARK</b></span><span><b>COMMIT_LOCATION</b></span><span><b>CORDON</b></span>
+          </div>
+        </div>
+
+        <div class="arch-card">
+          <div class="layer-head"><span class="lnum">PART 5</span><h4>Debrief Data — Records &amp; Telemetry</h4></div>
+          <p>Records exercise telemetry, search-team tasking statistics, subject movement logs, POA heatmaps, and deterministic replay streams for debrief.</p>
+          <div class="tag-list" aria-label="Debrief records">
+            <span>Exercise telemetry</span>
+            <span>Search-team tasking statistics</span>
+            <span>Subject movement logs</span>
+            <span>POA heatmaps</span>
+            <span>Deterministic replay streams</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 5 · Topology -->
+    <section class="arch-section">
+      <div class="arch-kicker"><span class="arch-num">05</span><h3>Integrated Spatial Topology — 320-Node Specification</h3></div>
+      <p class="body">The training map specification <b>G = (V, E, L)</b> comprises <b>V = 320 nodes</b> and <b>E = 650 edges</b> in the server; this archived demo's generator builds its own 370-node map. Retired 2026-11-28: this demo is not connected to the server and is not the product. See web/play/ for the live dashboard.</p>
+
+      <table class="zone-table">
+        <thead>
+          <tr><th scope="col">Zone</th><th scope="col">Sector</th><th scope="col">Nodes</th><th scope="col">Degree</th><th scope="col">Visibility α</th><th scope="col">Noise ν</th><th scope="col">Search function</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="zid"><i style="background:#ff4500"></i>Z1</td>
+            <td data-label="Sector">Urban centre</td>
+            <td class="num" data-label="Nodes">80</td>
+            <td class="num" data-label="Degree">4–6</td>
+            <td class="num" data-label="Visibility α">0.40</td>
+            <td class="num" data-label="Noise ν">0.80</td>
+            <td class="role" data-label="Function">Dense urban centre; POA spreads fast, uncertainty spikes.</td>
+          </tr>
+          <tr>
+            <td class="zid"><i style="background:#ffaa00"></i>Z2</td>
+            <td data-label="Sector">Commercial district</td>
+            <td class="num" data-label="Nodes">60</td>
+            <td class="num" data-label="Degree">3–4</td>
+            <td class="num" data-label="Visibility α">0.80</td>
+            <td class="num" data-label="Noise ν">0.30</td>
+            <td class="role" data-label="Function">Open grid; high exposure, POA falls fast under sweeps.</td>
+          </tr>
+          <tr>
+            <td class="zid"><i style="background:#10b981"></i>Z3</td>
+            <td data-label="Sector">Residential sector</td>
+            <td class="num" data-label="Nodes">70</td>
+            <td class="num" data-label="Degree">3–5</td>
+            <td class="num" data-label="Visibility α">0.30</td>
+            <td class="num" data-label="Noise ν">0.60</td>
+            <td class="role" data-label="Function">Subject seeding area; irregular paths, false loops, dead ends.</td>
+          </tr>
+          <tr>
+            <td class="zid"><i style="background:#8e9bb0"></i>Z4</td>
+            <td data-label="Sector">Industrial / chokepoint sector</td>
+            <td class="num" data-label="Nodes">40</td>
+            <td class="num" data-label="Degree">2–3</td>
+            <td class="num" data-label="Visibility α">0.50</td>
+            <td class="num" data-label="Noise ν">0.50</td>
+            <td class="role" data-label="Function">Chokepoint corridors (deg = 2); cordons here commit the search.</td>
+          </tr>
+          <tr>
+            <td class="zid"><i style="background:#06b6d4"></i>Z5</td>
+            <td data-label="Sector">Transit Spine</td>
+            <td class="num" data-label="Nodes">30</td>
+            <td class="num" data-label="Degree">2–4</td>
+            <td class="num" data-label="Visibility α">0.70</td>
+            <td class="num" data-label="Noise ν">0.20</td>
+            <td class="role" data-label="Function">Linear traversal artery bridging zones across both layers.</td>
+          </tr>
+          <tr>
+            <td class="zid"><i style="background:#6366f1"></i>Z6</td>
+            <td data-label="Sector">Peripheral sector</td>
+            <td class="num" data-label="Nodes">40</td>
+            <td class="num" data-label="Degree">2–3</td>
+            <td class="num" data-label="Visibility α">0.90</td>
+            <td class="num" data-label="Noise ν">0.10</td>
+            <td class="role" data-label="Function">Sparse outer boundary with minimal cover.</td>
+          </tr>
+          <tr>
+            <td class="zid"><i style="background:#e04fd8"></i>UG</td>
+            <td data-label="Sector">Subterranean network</td>
+            <td class="num" data-label="Nodes">60*</td>
+            <td class="num" data-label="Degree">2–3</td>
+            <td class="num" data-label="Visibility α">0.20</td>
+            <td class="num" data-label="Noise ν">0.70</td>
+            <td class="role" data-label="Function">Sub-surface escape network linked via 12 vertical shafts; movement cost w = 1.3.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="arch-note">* 10 of the 30 Transit Spine nodes operate within the subterranean layer, alongside 50 dedicated subterranean nodes.</p>
+    </section>
+
+    <!-- 6 · Roadmap -->
+    <section class="arch-section">
+      <div class="arch-kicker"><span class="arch-num">06</span><h3>Development Roadmap</h3></div>
+      <ol class="roadmap">
+        <li><span class="phase">PHASE 1</span><span><b>Core Prototype</b><p>Graph traversal, basic search/subject mechanics, foundational POA diffusion.</p></span></li>
+        <li><span class="phase">PHASE 2</span><span><b>System Integration</b><p>Full tasking suite, search-noise calculations, MCP server over stdio.</p></span></li>
+        <li><span class="phase">PHASE 3</span><span><b>Advanced Systems</b><p>Search-manager aggregation, cordon enforcement, subject behaviour profiles.</p></span></li>
+        <li><span class="phase">PHASE 4</span><span><b>Optimization</b><p>State-delta efficiency, region-based updates, POA field efficiency, rendering efficiency.</p></span></li>
+        <li><span class="phase">PHASE 5</span><span><b>Live Systems</b><p>Exercise library, POA heatmap analytics, uncertainty-driven training updates.</p></span></li>
+      </ol>
+      <div class="arch-cta">
+        <button class="btn btn-primary" id="btn-open-sim-fw" type="button">Open the Training Scenario</button>
+      </div>
+    </section>
+
+    <footer class="arch-foot">
+      Entrofield — Training Method &amp; Specification · Version 2.0<br>
+      Jonathan M. M. Kayomba
+    </footer>
+
+  </div>
+</main>
+
+<div id="toast-container" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ================= Core state ================= */
+let nodes = [], edges = [];
+let nodeById = new Map();
+let selectedNode = null, selectedEdge = null;
+let activeTool = 'select';
+let placementLayer = 'surface';
+let currentTick = 0;
+let isSimulating = false, simInterval = null, rafId = null;
+let edgeDragSource = null, dragNode = null, dragMoved = false;
+let zoomScale = 1.0, panOffset = { x: 0, y: 0 };
+let isPanning = false, startPanMouse = { x: 0, y: 0 };
+let currentMousePos = { x: -9999, y: -9999 };
+let uidCounter = 0;
+const pointers = new Map();
+let pinchStart = null;
+
+const constants = { scanRadius: 120, diffusionRate: 0.15, decayFloor: 0.05, lockAmplifier: 2.5 };
+
+const canvas = document.getElementById('entrofield-canvas');
+const ctx = canvas.getContext('2d');
+const wrapper = document.getElementById('canvas-wrapper');
+
+const zoneConfig = {
+  z1: { name: 'Z1 Urban centre', color: '#ff4500', alpha: 0.4 },
+  z2: { name: 'Z2 Commercial district', color: '#ffaa00', alpha: 0.8 },
+  z3: { name: 'Z3 Residential sector', color: '#10b981', alpha: 0.3 },
+  z4: { name: 'Z4 Industrial / chokepoint', color: '#8e9bb0', alpha: 0.5 },
+  z5: { name: 'Z5 Transit Spine', color: '#06b6d4', alpha: 0.7 },
+  z6: { name: 'Z6 Peripheral sector', color: '#6366f1', alpha: 0.9 },
+  ug: { name: 'Subterranean network', color: '#e04fd8', alpha: 0.2 }
+};
+
+function nextId(){ return 'n' + (++uidCounter) + '-' + Math.random().toString(36).slice(2, 8); }
+function rebuildIndex(){ nodeById = new Map(nodes.map(n => [n.id, n])); }
+
+let booted = false;
+function init(){
+  if (booted) return;
+  booted = true;
+  bindUI();
+  resizeCanvas();
+  generatePreset('assembly');
+}
+function bindUI(){
+  const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+  /* View tabs */
+  on('tab-sim', 'click', () => showView('sim'));
+  on('tab-arch', 'click', () => showView('arch'));
+  on('tab-fw', 'click', () => showView('fw'));
+  on('btn-open-sim', 'click', () => showView('sim'));
+  on('btn-open-sim-fw', 'click', () => showView('sim'));
+  /* Tools */
+  ['select','node','edge','scan','lock'].forEach(t => on('tool-' + t, 'click', () => setTool(t)));
+  /* Placement layer */
+  on('placement-surface', 'click', () => setPlacementLayer('surface'));
+  on('placement-underground', 'click', () => setPlacementLayer('underground'));
+  /* Maps */
+  on('btn-clear', 'click', clearGraph);
+  on('preset-assembly', 'click', () => generatePreset('assembly'));
+  on('preset-symmetric', 'click', () => generatePreset('symmetric'));
+  on('preset-ambiguity', 'click', () => generatePreset('ambiguity'));
+  /* Probability sources */
+  on('prob-uniform', 'click', injectProbabilityUniform);
+  on('prob-z3', 'click', () => injectProbabilityToZone('z3'));
+  on('prob-random', 'click', injectProbabilityRandom);
+  /* Engine */
+  on('sim-play-pause', 'click', toggleSimulation);
+  on('btn-step', 'click', stepSimulation);
+  on('tick-speed', 'change', updateTickInterval);
+  /* Stage controls */
+  on('show-labels', 'change', draw);
+  on('btn-zoom-in', 'click', () => adjustZoom(1.25));
+  on('btn-zoom-out', 'click', () => adjustZoom(0.8));
+  on('btn-zoom-reset', 'click', resetPanZoom);
+  /* Simulation constants */
+  on('slider-scan-radius', 'input', function(){ updateConstant('scan', this.value); });
+  on('slider-diffusion', 'input', function(){ updateConstant('diffusion', this.value); });
+  on('slider-decay', 'input', function(){ updateConstant('decay', this.value); });
+  on('slider-lock-amp', 'input', function(){ updateConstant('lock', this.value); });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+window.addEventListener('load', init);
+window.addEventListener('resize', () => { resizeCanvas(); draw(); });
+
+function resizeCanvas(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = wrapper.clientWidth, h = wrapper.clientHeight;
+  canvas.width = Math.max(1, w * dpr); canvas.height = Math.max(1, h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function cssSize(){ return { w: wrapper.clientWidth, h: wrapper.clientHeight }; }
+
+/* ================= Toasts ================= */
+function showToast(message, type){
+  type = type || 'info';
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  const dot = document.createElement('span'); dot.className = 'dot';
+  const txt = document.createElement('span'); txt.textContent = message;
+  toast.appendChild(dot); toast.appendChild(txt);
+  document.getElementById('toast-container').appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add('show'));
+  setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 320); }, 3600);
+}
+
+/* ================= Transforms & zoom ================= */
+function screenToWorld(cx, cy){
+  const r = canvas.getBoundingClientRect();
+  return { x: (cx - r.left - panOffset.x) / zoomScale, y: (cy - r.top - panOffset.y) / zoomScale };
+}
+function adjustZoom(factor){
+  const { w, h } = cssSize();
+  zoomAt(w / 2, h / 2, factor);
+}
+function zoomAt(sx, sy, factor){
+  const world = { x: (sx - panOffset.x) / zoomScale, y: (sy - panOffset.y) / zoomScale };
+  zoomScale = Math.min(Math.max(zoomScale * factor, 0.12), 5.0);
+  panOffset.x = sx - world.x * zoomScale;
+  panOffset.y = sy - world.y * zoomScale;
+  updateMetrics(); draw();
+}
+function resetPanZoom(){
+  const { w, h } = cssSize();
+  zoomScale = Math.max(Math.min(w / 2150, h / 1300), 0.12);
+  panOffset.x = (w - 2000 * zoomScale) / 2;
+  panOffset.y = (h - 1200 * zoomScale) / 2;
+  updateMetrics(); draw();
+}
+
+/* ================= Tools ================= */
+const TOOL_HINTS = {
+  select: '<b>Select:</b> Drag nodes to move them. Drag empty space to pan. Scroll or pinch to zoom.',
+  node: '<b>Add Node:</b> Double-click anywhere on the map to place a node on the chosen side.',
+  edge: '<b>Build Link:</b> Press on a node and drag to another node to connect them. Cross-layer drags create shafts.',
+  scan: '<b>Sweep:</b> Click or tap anywhere to sweep an area and clear its probability-of-area.',
+  lock: '<b>Cordon:</b> Click or tap a node to cordon it for 10 ticks, blocking movement and diffusion through it.'
+};
+function setTool(toolName){
+  activeTool = toolName; edgeDragSource = null;
+  ['select','node','edge','scan','lock'].forEach(t => {
+    const b = document.getElementById('tool-' + t);
+    if (b) b.setAttribute('aria-pressed', String(t === toolName));
+  });
+  document.getElementById('instruction-hint').innerHTML = TOOL_HINTS[toolName];
+  draw();
+}
+function setPlacementLayer(layer){
+  placementLayer = layer;
+  document.getElementById('placement-surface').setAttribute('aria-pressed', String(layer === 'surface'));
+  document.getElementById('placement-underground').setAttribute('aria-pressed', String(layer === 'underground'));
+}
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, select, textarea')) return;
+  if (!document.getElementById('view-arch').hidden || !document.getElementById('view-fw').hidden) return;
+  const map = { v: 'select', n: 'node', e: 'edge', s: 'scan', l: 'lock' };
+  const t = map[e.key.toLowerCase()];
+  if (t) setTool(t);
+  if (e.key === ' '){ e.preventDefault(); toggleSimulation(); }
+});
+
+function updateConstant(key, value){
+  if (key === 'scan'){ constants.scanRadius = parseInt(value, 10); document.getElementById('label-val-scan').textContent = value + ' m'; }
+  else if (key === 'diffusion'){ constants.diffusionRate = parseFloat(value) / 100; document.getElementById('label-val-diffusion').textContent = constants.diffusionRate.toFixed(2); }
+  else if (key === 'decay'){ constants.decayFloor = parseFloat(value) / 100; document.getElementById('label-val-decay').textContent = constants.decayFloor.toFixed(2); }
+  else if (key === 'lock'){ constants.lockAmplifier = parseFloat(value) / 10; document.getElementById('label-val-lock').textContent = constants.lockAmplifier.toFixed(1) + '×'; }
+  draw();
+}
+
+/* ================= Graph construction ================= */
+function generateNode(name, layer, x, y, zone){
+  const z = zone || (layer === 'underground' ? 'ug' : 'z2');
+  return { id: nextId(), name: name || (layer.toUpperCase() + '-' + Math.floor(Math.random() * 899 + 100)),
+    layer: layer, zone: z, x: x, y: y,
+    visibility: zoneConfig[z] ? zoneConfig[z].alpha : 0.5,
+    noise: 0, probability: 0, locked: false, cooldown: 0 };
+}
+function addEdgeSafely(fromId, toId){
+  if (fromId === toId) return;
+  const exists = edges.some(e => (e.from === fromId && e.to === toId) || (e.from === toId && e.to === fromId));
+  if (!exists) edges.push({ from: fromId, to: toId });
+}
+function getDegree(id){ return edges.reduce((c, e) => c + (e.from === id || e.to === id ? 1 : 0), 0); }
+
+function clearGraph(){
+  nodes = []; edges = []; rebuildIndex();
+  selectedNode = null; selectedEdge = null; currentTick = 0;
+  resetProperties(); updateMetrics(); draw();
+}
+
+function generatePreset(type){
+  nodes = []; edges = []; selectedNode = null; selectedEdge = null; currentTick = 0; resetProperties();
+
+  if (type === 'assembly'){
+    const surfaceBox = { xMin: 50, xMax: 1100, yMin: 50, yMax: 1150 };
+    const undergroundBox = { xMin: 1200, xMax: 1950, yMin: 50, yMax: 1150 };
+    const centers = {
+      z1: { x: 500, y: 600, r: 250 }, z2: { x: 300, y: 300, r: 200 },
+      z3: { x: 400, y: 900, r: 220 }, z4: { x: 800, y: 350, r: 200 },
+      z5: { x: 750, y: 650, r: 400 }, z6: { x: 900, y: 950, r: 250 }
+    };
+    const dist = { z1: 70, z2: 50, z3: 60, z4: 30, z5: 20, z6: 30 };
+    Object.keys(dist).forEach(zone => {
+      const c = centers[zone];
+      for (let i = 0; i < dist[zone]; i++){
+        const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * c.r;
+        const nx = Math.max(surfaceBox.xMin, Math.min(surfaceBox.xMax, c.x + Math.cos(a) * r));
+        const ny = Math.max(surfaceBox.yMin, Math.min(surfaceBox.yMax, c.y + Math.sin(a) * r));
+        nodes.push(generateNode(zone.toUpperCase() + '_SEC_' + (i + 1), 'surface', nx, ny, zone));
+      }
+    });
+    const ugC = { x: 1550, y: 600, r: 400 };
+    for (let i = 0; i < 50; i++){
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * ugC.r;
+      const nx = Math.max(undergroundBox.xMin, Math.min(undergroundBox.xMax, ugC.x + Math.cos(a) * r));
+      const ny = Math.max(undergroundBox.yMin, Math.min(undergroundBox.yMax, ugC.y + Math.sin(a) * r));
+      nodes.push(generateNode('UG_VAULT_' + (i + 1), 'underground', nx, ny, 'ug'));
+    }
+    for (let i = 0; i < 10; i++){
+      const nx = undergroundBox.xMin + (undergroundBox.xMax - undergroundBox.xMin) * (i / 9);
+      const ny = 600 + (Math.random() * 80 - 40);
+      nodes.push(generateNode('Z5_UG_SPINE_' + (i + 1), 'underground', nx, ny, 'z5'));
+    }
+    rebuildIndex();
+    /* Base skeleton: 2 nearest same-layer neighbours each */
+    nodes.forEach(node => {
+      const near = nodes.filter(n => n.id !== node.id && n.layer === node.layer)
+        .map(n => ({ n: n, d: Math.hypot(n.x - node.x, n.y - node.y) }))
+        .sort((a, b) => a.d - b.d).slice(0, 2);
+      near.forEach(item => addEdgeSafely(node.id, item.n.id));
+    });
+    /* Zone density targets: caps match the server ZONE_PROFILES
+       (z1 6, z2 4, z3 5, z4 3 before the chokepoint cap, z5 4, z6 3, ug 3). */
+    const maxDegMap = { z1: 6, z2: 4, z3: 5, z4: 3, z5: 4, z6: 3, ug: 3 };
+    nodes.forEach(node => {
+      const maxDegree = maxDegMap[node.zone] || 3;
+      const deg = getDegree(node.id);
+      if (deg < maxDegree){
+        const peers = nodes.filter(n => n.zone === node.zone && n.layer === node.layer && n.id !== node.id)
+          .sort((a, b) => Math.hypot(a.x - node.x, a.y - node.y) - Math.hypot(b.x - node.x, b.y - node.y));
+        for (let i = 0; i < maxDegree - deg && i < peers.length; i++) addEdgeSafely(node.id, peers[i].id);
+      }
+    });
+    /* Z5 transit chain */
+    const z5s = nodes.filter(n => n.zone === 'z5' && n.layer === 'surface').sort((a, b) => a.x - b.x);
+    for (let i = 0; i < z5s.length - 1; i++) addEdgeSafely(z5s[i].id, z5s[i + 1].id);
+    /* 12 shafts: 2 per surface zone */
+    const ugVaults = nodes.filter(n => n.layer === 'underground' && n.zone !== 'z5');
+    let shaft = 0;
+    ['z1','z2','z3','z4','z5','z6'].forEach(zone => {
+      const zn = nodes.filter(n => n.zone === zone && n.layer === 'surface');
+      if (zn.length >= 2 && ugVaults[shaft + 1]){
+        addEdgeSafely(zn[0].id, ugVaults[shaft].id);
+        addEdgeSafely(zn[1].id, ugVaults[shaft + 1].id);
+        shaft += 2;
+      }
+    });
+    /* Zone bridges: link each zone cluster to its nearest node in
+       another zone (same layer), and the Z5 underground spine to the
+       nearest UG vault, so the assembled graph starts connected.
+       These edges are bridges, so the cap pass below keeps them. */
+    ['z1','z2','z3','z4','z5','z6'].forEach(zone => {
+      const zn = nodes.filter(n => n.zone === zone && n.layer === 'surface');
+      let best = null, bestD = Infinity;
+      zn.forEach(a => {
+        nodes.forEach(b => {
+          if (b.layer !== 'surface' || b.zone === zone) return;
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < bestD){ bestD = d; best = [a.id, b.id]; }
+        });
+      });
+      if (best) addEdgeSafely(best[0], best[1]);
+    });
+    (function(){
+      const spine = nodes.filter(n => n.zone === 'z5' && n.layer === 'underground');
+      const vaults = nodes.filter(n => n.zone === 'ug');
+      let best = null, bestD = Infinity;
+      spine.forEach(a => {
+        vaults.forEach(b => {
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < bestD){ bestD = d; best = [a.id, b.id]; }
+        });
+      });
+      if (best) addEdgeSafely(best[0], best[1]);
+    })();
+    /* Final degree-cap pass (after shafts), mirroring the server:
+       Z4 capped at 2 for ALL Z4 nodes, other zones at their profile
+       cap. Cross-layer (shaft) edges are dropped last. Bridge edges
+       are never dropped, so the graph stays connected. */
+    const capMap = { z1: 6, z2: 4, z3: 5, z4: 2, z5: 4, z6: 3, ug: 3 };
+    function isBridge(a, b){
+      const adj = {};
+      nodes.forEach(n => { adj[n.id] = []; });
+      edges.forEach(e => {
+        if ((e.from === a && e.to === b) || (e.from === b && e.to === a)) return;
+        adj[e.from].push(e.to); adj[e.to].push(e.from);
+      });
+      const seen = new Set([a]); const stack = [a];
+      while (stack.length){
+        const cur = stack.pop();
+        for (const nb of adj[cur] || []){
+          if (!seen.has(nb)){ seen.add(nb); stack.push(nb); }
+        }
+      }
+      return !seen.has(b);
+    }
+    nodes.forEach(node => {
+      const cap = capMap[node.zone] || 3;
+      while (getDegree(node.id) > cap){
+        const incident = edges.filter(e => e.from === node.id || e.to === node.id);
+        const sorted = incident.slice().sort((e1, e2) => {
+          const o1 = e1.from === node.id ? e1.to : e1.from;
+          const o2 = e2.from === node.id ? e2.to : e2.from;
+          const n1 = nodes.find(n => n.id === o1), n2 = nodes.find(n => n.id === o2);
+          const c1 = n1 && n1.layer !== node.layer ? 1 : 0;
+          const c2 = n2 && n2.layer !== node.layer ? 1 : 0;
+          return (c1 - c2) || (getDegree(o2) - getDegree(o1));
+        });
+        let dropped = false;
+        for (const e of sorted){
+          const other = e.from === node.id ? e.to : e.from;
+          if (!isBridge(node.id, other)){
+            edges = edges.filter(x => x !== e);
+            dropped = true;
+            break;
+          }
+        }
+        if (!dropped) break;
+      }
+    });
+    /* Edge-count target: match the server (650 edges). Add nearest
+       under-cap same-layer edges, or drop non-bridge edges, as needed. */
+    if (edges.length < 650){
+      const pairs = [];
+      for (const a of nodes){
+        for (const b of nodes){
+          if (b.id <= a.id || b.layer !== a.layer) continue;
+          if (edges.some(e => (e.from === a.id && e.to === b.id) || (e.from === b.id && e.to === a.id))) continue;
+          pairs.push([Math.hypot(a.x - b.x, a.y - b.y), a.id, b.id]);
+        }
+      }
+      pairs.sort((x, y) => x[0] - y[0]);
+      for (const [, aId, bId] of pairs){
+        if (edges.length >= 650) break;
+        if (getDegree(aId) < (capMap[nodes.find(n => n.id === aId).zone] || 3) &&
+            getDegree(bId) < (capMap[nodes.find(n => n.id === bId).zone] || 3)){
+          addEdgeSafely(aId, bId);
+        }
+      }
+    }
+    while (edges.length > 650){
+      let dropped = false;
+      for (const e of edges.slice()){
+        if (!isBridge(e.from, e.to)){
+          edges = edges.filter(x => x !== e);
+          dropped = true;
+          break;
+        }
+      }
+      if (!dropped) break;
+    }
+    /* Connectivity repair: reconnect any isolated component by
+       swapping in a cross-component edge (freeing a slot first if
+       an endpoint is at its cap), so the graph stays connected
+       without breaking caps. Then restore the 650-edge count. */
+    function components(){
+      const comp = new Map(); let cid = 0;
+      nodes.forEach(n => {
+        if (comp.has(n.id)) return;
+        cid++;
+        const stack = [n.id]; comp.set(n.id, cid);
+        while (stack.length){
+          const cur = stack.pop();
+          edges.forEach(e => {
+            const nb = e.from === cur ? e.to : (e.to === cur ? e.from : null);
+            if (nb && !comp.has(nb)){ comp.set(nb, cid); stack.push(nb); }
+          });
+        }
+      });
+      return comp;
+    }
+    for (let guard = 0; guard < 20; guard++){
+      const comp = components();
+      const ids = new Set(comp.values());
+      if (ids.size <= 1) break;
+      const sizes = {};
+      comp.forEach(c => { sizes[c] = (sizes[c] || 0) + 1; });
+      const mainC = +Object.keys(sizes).sort((a, b) => sizes[b] - sizes[a])[0];
+      let best = null, bestD = Infinity;
+      nodes.forEach(a => {
+        if (comp.get(a.id) === mainC) return;
+        nodes.forEach(b => {
+          if (comp.get(b.id) !== mainC) return;
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < bestD){ bestD = d; best = [a, b]; }
+        });
+      });
+      if (!best) break;
+      let progressed = false;
+      for (const node of best){
+        const cap = capMap[node.zone] || 3;
+        if (getDegree(node.id) >= cap){
+          const incident = edges.filter(e => e.from === node.id || e.to === node.id);
+          for (const e of incident){
+            const other = e.from === node.id ? e.to : e.from;
+            if (!isBridge(node.id, other)){ edges = edges.filter(x => x !== e); progressed = true; break; }
+          }
+        }
+      }
+      const a = best[0], b = best[1];
+      if (getDegree(a.id) < (capMap[a.zone] || 3) && getDegree(b.id) < (capMap[b.zone] || 3)){
+        addEdgeSafely(a.id, b.id);
+        progressed = true;
+      }
+      if (!progressed) break;
+    }
+    while (edges.length > 650){
+      let dropped = false;
+      for (const e of edges.slice()){
+        if (!isBridge(e.from, e.to)){ edges = edges.filter(x => x !== e); dropped = true; break; }
+      }
+      if (!dropped) break;
+    }
+    while (edges.length < 650){
+      let best = null, bestD = Infinity;
+      for (const a of nodes){
+        if (getDegree(a.id) >= (capMap[a.zone] || 3)) continue;
+        for (const b of nodes){
+          if (b.id <= a.id || b.layer !== a.layer) continue;
+          if (getDegree(b.id) >= (capMap[b.zone] || 3)) continue;
+          if (edges.some(e => (e.from === a.id && e.to === b.id) || (e.from === b.id && e.to === a.id))) continue;
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < bestD){ bestD = d; best = [a.id, b.id]; }
+        }
+      }
+      if (!best) break;
+      addEdgeSafely(best[0], best[1]);
+    }
+    injectProbabilityToZone('z3', true);
+    showToast('Integrated Assembly built: 320 nodes, ' + edges.length + ' edges, 12 shafts.', 'success');
+  }
+  else if (type === 'symmetric'){
+    const s1 = generateNode('SURFACE_ALPHA', 'surface', 250, 250, 'z1');
+    const s2 = generateNode('SURFACE_BETA', 'surface', 600, 250, 'z2');
+    const s3 = generateNode('SURFACE_GAMMA', 'surface', 250, 650, 'z3');
+    const s4 = generateNode('SURFACE_DELTA', 'surface', 600, 650, 'z4');
+    const s5 = generateNode('SURFACE_CENTER', 'surface', 420, 450, 'z5');
+    const u1 = generateNode('UG_BASEMENT_1', 'underground', 1200, 250, 'ug');
+    const u2 = generateNode('UG_BASEMENT_2', 'underground', 1600, 250, 'ug');
+    const u3 = generateNode('UG_BASEMENT_3', 'underground', 1200, 650, 'ug');
+    const u4 = generateNode('UG_BASEMENT_4', 'underground', 1600, 650, 'ug');
+    const u5 = generateNode('UG_BASE_CORE', 'underground', 1400, 450, 'ug');
+    nodes = [s1, s2, s3, s4, s5, u1, u2, u3, u4, u5]; rebuildIndex();
+    [[s1,s2],[s2,s5],[s1,s5],[s3,s4],[s4,s5],[s3,s5],[u1,u2],[u2,u5],[u1,u5],[u3,u4],[u4,u5],[u3,u5],[s5,u5],[s1,u1],[s4,u4]]
+      .forEach(p => edges.push({ from: p[0].id, to: p[1].id }));
+    s5.probability = 0.6; u5.probability = 0.4;
+    showToast('Symmetric Testing Field loaded.', 'info');
+  }
+  else if (type === 'ambiguity'){
+    const sA = generateNode('ENTRY_HUB', 'surface', 200, 450, 'z6');
+    const sB = generateNode('SURFACE_CHOKE_1', 'surface', 500, 250, 'z4');
+    const sC = generateNode('SURFACE_CHOKE_2', 'surface', 500, 650, 'z4');
+    const sD = generateNode('RECOVERY_HQ', 'surface', 800, 450, 'z1');
+    const uA = generateNode('UG_CRADLE', 'underground', 1200, 450, 'ug');
+    const uB = generateNode('UG_CORRIDOR_X', 'underground', 1500, 200, 'ug');
+    const uC = generateNode('UG_CORRIDOR_Y', 'underground', 1500, 700, 'ug');
+    const uD = generateNode('UG_DOCK', 'underground', 1800, 450, 'ug');
+    nodes = [sA, sB, sC, sD, uA, uB, uC, uD]; rebuildIndex();
+    [[sA,sB],[sA,sC],[sB,sD],[sC,sD],[uA,uB],[uA,uC],[uB,uD],[uC,uD],[sB,uB],[sC,uC]]
+      .forEach(p => edges.push({ from: p[0].id, to: p[1].id }));
+    sA.probability = 1.0;
+    showToast('Inference Ambiguity Map loaded.', 'info');
+  }
+  normalizeProbabilities();
+  resetPanZoom();
+  updateMetrics();
+  draw();
+}
+
+/* ================= Probability ================= */
+function normalizeProbabilities(){
+  if (!nodes.length) return;
+  let sum = 0; nodes.forEach(n => sum += n.probability);
+  if (sum < 1e-6){ const share = 1 / nodes.length; nodes.forEach(n => n.probability = share); }
+  else nodes.forEach(n => n.probability /= sum);
+}
+function injectProbabilityUniform(){
+  if (!nodes.length) return;
+  const share = 1 / nodes.length; nodes.forEach(n => n.probability = share);
+  showToast('Uniform probability field applied.', 'info'); updateMetrics(); draw();
+}
+function injectProbabilityToZone(zoneId, silent){
+  const targets = nodes.filter(n => n.zone === zoneId);
+  if (!targets.length) return;
+  nodes.forEach(n => n.probability = 0);
+  const share = 1 / targets.length; targets.forEach(t => t.probability = share);
+  if (!silent) showToast('Probability localised to ' + zoneConfig[zoneId].name + '.', 'success');
+  updateMetrics(); draw();
+}
+function injectProbabilityRandom(){
+  if (!nodes.length) return;
+  nodes.forEach(n => n.probability = 0);
+  const picks = [];
+  while (picks.length < Math.min(5, nodes.length)){
+    const rn = nodes[Math.floor(Math.random() * nodes.length)];
+    if (picks.indexOf(rn) === -1) picks.push(rn);
+  }
+  picks.forEach(t => t.probability = 1 / picks.length);
+  showToast('Random pulse injected at ' + picks.length + ' nodes.', 'info'); updateMetrics(); draw();
+}
+function calculateEntropy(){
+  let h = 0;
+  nodes.forEach(n => { if (n.probability > 1e-6) h -= n.probability * Math.log2(n.probability); });
+  return h;
+}
+
+/* ================= Rendering ================= */
+function draw(){
+  const { w, h } = cssSize();
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(panOffset.x, panOffset.y);
+  ctx.scale(zoomScale, zoomScale);
+  drawLayout(); drawEdges(); drawNodes();
+  if (activeTool === 'scan' && currentMousePos.x > -100){
+    const wc = screenToWorld(currentMousePos.x + canvas.getBoundingClientRect().left, currentMousePos.y + canvas.getBoundingClientRect().top);
+    drawScanMarker(wc.x, wc.y);
+  }
+  if (edgeDragSource){
+    const wc = screenToWorld(currentMousePos.x + canvas.getBoundingClientRect().left, currentMousePos.y + canvas.getBoundingClientRect().top);
+    ctx.beginPath(); ctx.strokeStyle = '#f5f5f7'; ctx.lineWidth = 2 / zoomScale + 1;
+    ctx.setLineDash([6, 6]);
+    ctx.moveTo(edgeDragSource.x, edgeDragSource.y); ctx.lineTo(wc.x, wc.y);
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+function drawLayout(){
+  ctx.fillStyle = '#04060c'; ctx.fillRect(-panOffset.x / zoomScale, -panOffset.y / zoomScale, cssSize().w / zoomScale, cssSize().h / zoomScale);
+  ctx.fillStyle = 'rgba(0,168,204,.045)'; ctx.fillRect(0, 0, 1150, 1200);
+  ctx.fillStyle = 'rgba(224,79,216,.05)'; ctx.fillRect(1150, 0, 850, 1200);
+  ctx.strokeStyle = 'rgba(148,163,184,.10)'; ctx.lineWidth = 1 / zoomScale;
+  for (let x = 0; x <= 2000; x += 100){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1200); ctx.stroke(); }
+  for (let y = 0; y <= 1200; y += 100){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(2000, y); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(226,232,240,.35)'; ctx.lineWidth = 2 / zoomScale;
+  ctx.beginPath(); ctx.moveTo(1150, 0); ctx.lineTo(1150, 1200); ctx.stroke();
+  ctx.fillStyle = 'rgba(0,199,232,.75)'; ctx.font = '600 26px ' + 'ui-monospace, Menlo, monospace';
+  ctx.fillText('SURFACE · Z 0', 56, 44);
+  ctx.fillStyle = 'rgba(224,79,216,.75)';
+  ctx.fillText('UNDERGROUND · Z −1', 1206, 44);
+}
+function drawEdges(){
+  const thin = zoomScale < 0.35;
+  const t = (Date.now() % 1600) / 1600;
+  edges.forEach(edge => {
+    const a = nodeById.get(edge.from), b = nodeById.get(edge.to);
+    if (!a || !b) return;
+    const inter = a.layer !== b.layer;
+    ctx.beginPath();
+    if (inter){
+      const g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+      g.addColorStop(0, 'rgba(0,199,232,.85)'); g.addColorStop(1, 'rgba(224,79,216,.85)');
+      ctx.strokeStyle = g; ctx.setLineDash([7, 8]); ctx.lineWidth = thin ? 1.4 : 2.6;
+    } else {
+      ctx.strokeStyle = a.layer === 'surface' ? 'rgba(100,116,139,.42)' : 'rgba(192,38,211,.30)';
+      ctx.lineWidth = thin ? 0.8 : 1.4; ctx.setLineDash([]);
+    }
+    ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+    if (isSimulating && !thin && (a.probability > 0.04 || b.probability > 0.04)){
+      ctx.beginPath(); ctx.fillStyle = '#39ff14';
+      ctx.arc(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+}
+function drawNodes(){
+  const showLabels = document.getElementById('show-labels').checked;
+  const detailed = zoomScale > 0.35;
+  nodes.forEach(node => {
+    const sel = selectedNode && selectedNode.id === node.id;
+    const color = (zoneConfig[node.zone] || {}).color || '#fff';
+    const r = detailed ? 9 + node.visibility * 6 : 5;
+    if (node.probability > 0.005 && detailed){
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(57,255,20,' + Math.min(node.probability * 4, 0.85) + ')';
+      ctx.lineWidth = 1.6;
+      ctx.arc(node.x, node.y, r + 3 + node.probability * 90, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.fillStyle = 'rgba(57,255,20,' + Math.min(node.probability * 2.2, 0.30) + ')';
+      ctx.arc(node.x, node.y, r + 2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.fillStyle = sel ? '#ffffff' : '#0a0e18';
+    ctx.strokeStyle = node.locked ? '#ff453a' : color;
+    ctx.lineWidth = sel ? 4 : (detailed ? 2 : 1.2);
+    ctx.arc(node.x, node.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (node.locked && detailed){
+      ctx.strokeStyle = '#ff453a'; ctx.lineWidth = 1.6;
+      ctx.strokeRect(node.x - r - 5, node.y - r - 5, (r + 5) * 2, (r + 5) * 2);
+    }
+    if (showLabels && detailed){
+      ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.font = '10px ui-monospace, Menlo, monospace';
+      ctx.fillText(node.name, node.x + r + 7, node.y - 2);
+      ctx.fillStyle = 'rgba(148,163,184,.95)'; ctx.font = '9px ui-monospace, Menlo, monospace';
+      ctx.fillText('P ' + (node.probability * 100).toFixed(1) + '% · V ' + node.visibility.toFixed(2), node.x + r + 7, node.y + 10);
+    }
+  });
+}
+function drawScanMarker(x, y){
+  ctx.beginPath(); ctx.strokeStyle = 'rgba(0,199,232,.6)'; ctx.fillStyle = 'rgba(0,199,232,.08)';
+  ctx.lineWidth = 2; ctx.arc(x, y, constants.scanRadius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.setLineDash([4, 5]); ctx.beginPath();
+  ctx.moveTo(x - constants.scanRadius, y); ctx.lineTo(x + constants.scanRadius, y);
+  ctx.moveTo(x, y - constants.scanRadius); ctx.lineTo(x, y + constants.scanRadius);
+  ctx.stroke(); ctx.setLineDash([]);
+}
+
+/* ================= Simulation ================= */
+function toggleSimulation(){
+  if (isSimulating){
+    clearInterval(simInterval); isSimulating = false;
+    if (rafId) cancelAnimationFrame(rafId); rafId = null;
+    document.getElementById('play-pause-icon').textContent = '▶';
+    document.getElementById('play-pause-text').textContent = 'Start Engine';
+    document.getElementById('sim-play-pause').classList.remove('running');
+    showToast('Engine paused at tick ' + currentTick + '.', 'info');
+  } else {
+    if (!nodes.length){ showToast('Load a map first.', 'error'); return; }
+    isSimulating = true;
+    simInterval = setInterval(stepSimulation, parseInt(document.getElementById('tick-speed').value, 10));
+    const loop = () => { if (isSimulating){ draw(); rafId = requestAnimationFrame(loop); } };
+    rafId = requestAnimationFrame(loop);
+    document.getElementById('play-pause-icon').textContent = '❚❚';
+    document.getElementById('play-pause-text').textContent = 'Pause Engine';
+    document.getElementById('sim-play-pause').classList.add('running');
+    showToast('Engine running.', 'success');
+  }
+  draw();
+}
+function updateTickInterval(){
+  if (isSimulating){ toggleSimulation(); toggleSimulation(); }
+}
+function stepSimulation(){
+  if (!nodes.length) return;
+  currentTick++;
+  const next = new Map(nodes.map(n => [n.id, 0]));
+  const adjacency = new Map(nodes.map(n => [n.id, []]));
+  edges.forEach(e => {
+    if (adjacency.has(e.from)) adjacency.get(e.from).push(e.to);
+    if (adjacency.has(e.to)) adjacency.get(e.to).push(e.from);
+  });
+  nodes.forEach(node => {
+    const cur = node.probability;
+    if (cur <= 1e-9){ next.set(node.id, next.get(node.id)); return; }
+    const neigh = (adjacency.get(node.id) || []).map(id => nodeById.get(id)).filter(Boolean);
+    const open = node.locked ? [] : neigh.filter(n => !n.locked);
+    if (open.length){
+      const loss = cur * constants.diffusionRate, share = loss / open.length;
+      next.set(node.id, next.get(node.id) + (cur - loss));
+      open.forEach(n => next.set(n.id, next.get(n.id) + share));
+    } else next.set(node.id, next.get(node.id) + cur);
+  });
+  nodes.forEach(node => {
+    node.probability = Math.max(0, (next.get(node.id) || 0) - constants.decayFloor * 0.0005);
+    if (node.probability > 0.15){
+      const lf = node.locked ? constants.lockAmplifier : 1;
+      node.noise = Math.min(1, node.noise + node.probability * node.visibility * lf * 0.4);
+    } else node.noise = Math.max(0, node.noise - 0.08);
+    if (node.cooldown > 0){ node.cooldown--; if (node.cooldown === 0) node.locked = false; }
+  });
+  normalizeProbabilities();
+  updateMetrics();
+  if (selectedNode) showNodeProperties(selectedNode);
+  draw();
+}
+
+/* ================= Interaction (mouse + touch via Pointer Events) ================= */
+function findNodeAt(x, y){
+  let best = null, bestD = Infinity;
+  nodes.forEach(node => {
+    const d = Math.hypot(node.x - x, node.y - y);
+    const r = (zoomScale > 0.35 ? 9 + node.visibility * 6 : 10) + 14 / zoomScale;
+    if (d <= r && d < bestD){ best = node; bestD = d; }
+  });
+  return best;
+}
+function findEdgeAt(x, y){
+  const tol = 12 / zoomScale;
+  for (const edge of edges){
+    const a = nodeById.get(edge.from), b = nodeById.get(edge.to);
+    if (!a || !b) continue;
+    const C = b.x - a.x, D = b.y - a.y, lenSq = C * C + D * D;
+    let p = lenSq ? ((x - a.x) * C + (y - a.y) * D) / lenSq : 0;
+    p = Math.max(0, Math.min(1, p));
+    if (Math.hypot(x - (a.x + p * C), y - (a.y + p * D)) < tol) return edge;
+  }
+  return null;
+}
+function pointerPos(e){
+  const r = canvas.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2){
+    const pts = Array.from(pointers.values());
+    pinchStart = { d: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), scale: zoomScale };
+    isPanning = false; dragNode = null; return;
+  }
+  const pos = pointerPos(e); currentMousePos = pos;
+  const wc = screenToWorld(e.clientX, e.clientY);
+  const hit = findNodeAt(wc.x, wc.y);
+  dragMoved = false;
+  if (activeTool === 'select'){
+    if (hit){ selectedNode = hit; selectedEdge = null; dragNode = hit; showNodeProperties(hit); }
+    else {
+      const edge = findEdgeAt(wc.x, wc.y);
+      if (edge){ selectedEdge = edge; selectedNode = null; showEdgeProperties(edge); }
+      else { isPanning = true; startPanMouse = { x: pos.x - panOffset.x, y: pos.y - panOffset.y }; selectedNode = null; selectedEdge = null; resetProperties(); }
+    }
+  } else if (activeTool === 'node'){
+    if (hit){ selectedNode = hit; showNodeProperties(hit); }
+  } else if (activeTool === 'edge'){
+    if (hit) edgeDragSource = hit;
+  } else if (activeTool === 'scan'){
+    performSeekerScan(wc.x, wc.y);
+  } else if (activeTool === 'lock'){
+    if (hit) toggleNodeLock(hit);
+  }
+  draw();
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const pos = pointerPos(e); currentMousePos = pos;
+  if (pinchStart && pointers.size === 2){
+    const pts = Array.from(pointers.values());
+    const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    const r = canvas.getBoundingClientRect();
+    const mid = { x: (pts[0].x + pts[1].x) / 2 - r.left, y: (pts[0].y + pts[1].y) / 2 - r.top };
+    const world = { x: (mid.x - panOffset.x) / zoomScale, y: (mid.y - panOffset.y) / zoomScale };
+    zoomScale = Math.min(Math.max(pinchStart.scale * (d / Math.max(pinchStart.d, 1)), 0.12), 5.0);
+    panOffset.x = mid.x - world.x * zoomScale; panOffset.y = mid.y - world.y * zoomScale;
+    updateMetrics(); draw(); return;
+  }
+  if (isPanning && e.buttons){
+    panOffset.x = pos.x - startPanMouse.x; panOffset.y = pos.y - startPanMouse.y;
+  } else if (dragNode && e.buttons){
+    const wc = screenToWorld(e.clientX, e.clientY);
+    dragNode.x = wc.x; dragNode.y = wc.y; dragMoved = true;
+  }
+  draw();
+});
+function endPointer(e){
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinchStart = null;
+  isPanning = false;
+  if (activeTool === 'edge' && edgeDragSource){
+    const wc = screenToWorld(e.clientX, e.clientY);
+    const dest = findNodeAt(wc.x, wc.y);
+    if (dest && dest.id !== edgeDragSource.id){
+      const before = edges.length;
+      addEdgeSafely(edgeDragSource.id, dest.id);
+      if (edges.length > before) showToast('Link built: ' + edgeDragSource.name + ' ↔ ' + dest.name + '.', 'success');
+    }
+    edgeDragSource = null; updateMetrics();
+  }
+  dragNode = null;
+  draw();
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('pointerleave', () => { currentMousePos = { x: -9999, y: -9999 }; draw(); });
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const pos = pointerPos(e);
+  zoomAt(pos.x, pos.y, e.deltaY < 0 ? 1.12 : 0.89);
+}, { passive: false });
+canvas.addEventListener('dblclick', (e) => {
+  if (activeTool !== 'node' && activeTool !== 'select') return;
+  const wc = screenToWorld(e.clientX, e.clientY);
+  if (findNodeAt(wc.x, wc.y)) return;
+  const layer = wc.x < 1150 ? 'surface' : 'underground';
+  const zone = layer === 'underground' ? 'ug' : (placementLayer === 'underground' ? 'z2' : undefined);
+  const n = generateNode(null, layer, wc.x, wc.y, zone);
+  nodes.push(n); rebuildIndex(); normalizeProbabilities();
+  selectedNode = n; selectedEdge = null; showNodeProperties(n);
+  showToast('Node created: ' + n.name + ' (' + (layer === 'underground' ? 'subterranean' : layer) + ').', 'success');
+  updateMetrics(); draw();
+});
+
+function performSeekerScan(x, y){
+  let count = 0;
+  nodes.forEach(node => {
+    if (Math.hypot(node.x - x, node.y - y) <= constants.scanRadius){ node.probability = 0; count++; }
+  });
+  if (count){ normalizeProbabilities(); showToast('Sweep cleared probability-of-area at ' + count + ' nodes. POA redistributed.', 'info'); }
+  else showToast('Sweep found no probability here.', 'info');
+  updateMetrics(); draw();
+}
+function toggleNodeLock(node){
+  node.locked = !node.locked;
+  node.cooldown = node.locked ? 10 : 0;
+  showToast(node.locked ? node.name + ' cordoned for 10 ticks.' : node.name + ' cordon lifted.', node.locked ? 'error' : 'info');
+  if (selectedNode && selectedNode.id === node.id) showNodeProperties(node);
+  draw();
+}
+
+/* ================= Inspector ================= */
+function esc(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+function showNodeProperties(node){
+  const panel = document.getElementById('property-panel');
+  let opts = '';
+  Object.keys(zoneConfig).forEach(z => {
+    opts += '<option value="' + z + '"' + (node.zone === z ? ' selected' : '') + '>' + zoneConfig[z].name + '</option>';
+  });
+  panel.innerHTML =
+    '<div class="prop-head"><small>' + (node.layer === 'UNDERGROUND' ? 'Subterranean' : 'Surface') + ' node · ' + getDegree(node.id) + ' links' + (node.locked ? ' · cordoned, ' + node.cooldown + ' ticks left' : '') + '</small>' +
+    '<input type="text" id="node-edit-name" value="' + esc(node.name) + '" aria-label="Node name"></div>' +
+    '<div class="field"><span class="lab">Search sector</span><select id="node-edit-zone" aria-label="Macro zone">' + opts + '</select></div>' +
+    '<div class="field"><label for="node-vis">Visibility α <b>' + node.visibility.toFixed(2) + '</b></label>' +
+    '<input id="node-vis" type="range" min="0" max="100" value="' + Math.round(node.visibility * 100) + '">' +
+    '<p class="note">Higher visibility means activity here generates more noise.</p></div>' +
+    '<div class="field"><span class="lab">Probability-of-area P <b style="color:var(--green)">' + (node.probability * 100).toFixed(2) + '%</b></span>' +
+    '<div class="meter"><i style="width:' + Math.min(node.probability * 100, 100) + '%"></i></div></div>' +
+    '<div class="kv"><span>Noise ν</span><b style="color:' + (node.noise > 0.4 ? 'var(--red)' : 'inherit') + '">' + Math.round(node.noise * 100) + '%</b></div>' +
+    '<div class="kv"><span>Position</span><b>' + Math.round(node.x) + ', ' + Math.round(node.y) + '</b></div>' +
+    '<div style="height:14px"></div>' +
+    '<button class="btn-danger" id="btn-delete-node" type="button">Delete node</button>';
+  document.getElementById('node-edit-name').addEventListener('input', function(){ editNodeProp('name', this.value); });
+  document.getElementById('node-edit-zone').addEventListener('change', function(){ editNodeProp('zone', this.value); });
+  document.getElementById('node-vis').addEventListener('input', function(){ editNodeProp('visibility', this.value); });
+  document.getElementById('btn-delete-node').addEventListener('click', deleteSelectedNode);
+}
+function showEdgeProperties(edge){
+  const a = nodeById.get(edge.from), b = nodeById.get(edge.to);
+  if (!a || !b) return;
+  const inter = a.layer !== b.layer;
+  document.getElementById('property-panel').innerHTML =
+    '<div class="prop-head"><small>Pathway</small>' +
+    '<div style="font-family:var(--mono);font-size:13px;font-weight:600">' + esc(a.name) + ' ↔ ' + esc(b.name) + '</div></div>' +
+    '<div class="kv"><span>Type</span><b>' + (inter ? 'VERTICAL SHAFT' : 'INTRA-LAYER LINK') + '</b></div>' +
+    '<div class="kv"><span>Length</span><b>' + Math.round(Math.hypot(a.x - b.x, a.y - b.y)) + ' m</b></div>' +
+    '<div class="kv"><span>Combined P</span><b>' + ((a.probability + b.probability) * 100).toFixed(2) + '%</b></div>' +
+    '<div style="height:14px"></div>' +
+    '<button class="btn-danger" id="btn-delete-edge" type="button">Cut pathway</button>';
+  document.getElementById('btn-delete-edge').addEventListener('click', deleteSelectedEdge);
+}
+function resetProperties(){
+  document.getElementById('property-panel').innerHTML =
+    '<div class="empty"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l7.5 18 2.2-7.3L21 11.5z"/></svg></span>' +
+    '<p>Select a node or a pathway on the map to edit its properties here.</p></div>';
+}
+function editNodeProp(key, value){
+  if (!selectedNode) return;
+  if (key === 'name') selectedNode.name = value;
+  else if (key === 'visibility'){ selectedNode.visibility = parseFloat(value) / 100; showNodeProperties(selectedNode); }
+  else if (key === 'zone'){ selectedNode.zone = value; if (zoneConfig[value]) selectedNode.visibility = zoneConfig[value].alpha; showNodeProperties(selectedNode); }
+  draw();
+}
+function deleteSelectedNode(){
+  if (!selectedNode) return;
+  const name = selectedNode.name;
+  edges = edges.filter(e => e.from !== selectedNode.id && e.to !== selectedNode.id);
+  nodes = nodes.filter(n => n.id !== selectedNode.id);
+  rebuildIndex(); selectedNode = null; resetProperties(); normalizeProbabilities();
+  showToast('Node removed: ' + name + '.', 'info'); updateMetrics(); draw();
+}
+function deleteSelectedEdge(){
+  if (!selectedEdge) return;
+  edges = edges.filter(e => e !== selectedEdge);
+  selectedEdge = null; resetProperties();
+  showToast('Pathway cut.', 'info'); updateMetrics(); draw();
+}
+
+/* ================= Views (Simulation / Architecture) ================= */
+function showView(name){
+  const sim = name === 'sim';
+  document.getElementById('view-sim').hidden = !sim;
+  document.getElementById('view-arch').hidden = name !== 'arch';
+  document.getElementById('view-fw').hidden = name !== 'fw';
+  document.getElementById('tab-sim').setAttribute('aria-pressed', String(sim));
+  document.getElementById('tab-arch').setAttribute('aria-pressed', String(name === 'arch'));
+  document.getElementById('tab-fw').setAttribute('aria-pressed', String(name === 'fw'));
+  document.getElementById('sim-stats').style.display = sim ? '' : 'none';
+  if (name === 'arch'){
+    document.getElementById('view-arch').scrollTop = 0;
+  } else if (name === 'fw'){
+    document.getElementById('view-fw').scrollTop = 0;
+  } else {
+    resizeCanvas();
+    draw();
+  }
+}
+
+/* ================= Metrics ================= */
+function updateMetrics(){
+  const s = nodes.filter(n => n.layer === 'surface').length;
+  const u = nodes.length - s;
+  document.getElementById('stat-nodes').textContent = s + ' / ' + u;
+  document.getElementById('stat-edges').textContent = edges.length;
+  document.getElementById('stat-tick').textContent = currentTick;
+  document.getElementById('stat-zoom').textContent = Math.round(zoomScale * 100) + '%';
+  document.getElementById('stat-entropy').textContent = calculateEntropy().toFixed(3) + ' bits';
+  let sw = 0, uw = 0, peak = 0;
+  nodes.forEach(n => {
+    if (n.layer === 'surface') sw += n.probability; else uw += n.probability;
+    if (n.probability > peak) peak = n.probability;
+  });
+  document.getElementById('density-surface').textContent = (sw * 100).toFixed(1) + '%';
+  document.getElementById('density-underground').textContent = (uw * 100).toFixed(1) + '%';
+  document.getElementById('peak-node-density').textContent = (peak * 100).toFixed(1) + '%';
+}
+</script>
+<footer style="text-align:center;padding:24px 16px 32px;color:#6e6e73;font:13px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;">Entrofield — archived pre-SAR standalone browser demo. Not connected to the Entrofield server core; its generator builds its own 370-node map.</footer>
+</body>
+</html>
