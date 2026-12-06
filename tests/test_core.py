@@ -203,12 +203,18 @@ class TestMCP(unittest.TestCase):
     def test_lifecycle_tool_via_mcp(self):
         engine = fresh_engine()
         mcp = MCPServer(engine)
+        join = mcp.handle_rpc({
+            "jsonrpc": "2.0", "id": 0, "method": "tools/call",
+            "params": {"name": "entrofield_join",
+                       "arguments": {"player_id": "mgr", "role": "SEARCH_MANAGER"}},
+        })
+        token = json.loads(join["result"]["content"][0]["text"])["session_token"]
 
         def call(action, **extra):
             resp = mcp.handle_rpc({
                 "jsonrpc": "2.0", "id": 1, "method": "tools/call",
                 "params": {"name": "entrofield_lifecycle",
-                           "arguments": {"action": action, **extra}},
+                           "arguments": {"action": action, "session_token": token, **extra}},
             })
             return resp
 
@@ -249,11 +255,18 @@ class TestMCP(unittest.TestCase):
         })
         self.assertEqual(engine.tick, 3)
         self.assertIn("s1", engine.players)
+        mgr = mcp.handle_rpc({
+            "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+            "params": {"name": "entrofield_join",
+                       "arguments": {"player_id": "mgr", "role": "SEARCH_MANAGER"}},
+        })
+        mgr_token = json.loads(mgr["result"]["content"][0]["text"])["session_token"]
 
         resp = mcp.handle_rpc({
             "jsonrpc": "2.0", "id": 3, "method": "tools/call",
             "params": {"name": "entrofield_scenario",
-                       "arguments": {"seed": 7, "subject_profile": "wandering", "pod": 0.5}},
+                       "arguments": {"seed": 7, "subject_profile": "wandering", "pod": 0.5,
+                                     "session_token": mgr_token}},
         })
         result = json.loads(resp["result"]["content"][0]["text"])
         self.assertTrue(result["ok"])
@@ -438,6 +451,7 @@ class TestMCPValidation(unittest.TestCase):
                                "params": {"name": "entrofield_join",
                                           "arguments": {"player_id": "agent1", "role": "SUBJECT"}}})
         self.assertIn("result", join)
+        agent_token = json.loads(join["result"]["content"][0]["text"])["session_token"]
         tools = mcp.handle_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
         names = [t["name"] for t in tools["result"]["tools"]]
         self.assertIn("entrofield_join", names)
@@ -446,7 +460,8 @@ class TestMCPValidation(unittest.TestCase):
         # SHELTER needs no target_node_id.
         resp = mcp.handle_rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/call",
                                "params": {"name": "entrofield_execute_action",
-                                          "arguments": {"player_id": "agent1", "action": "SHELTER"}}})
+                                          "arguments": {"player_id": "agent1", "action": "SHELTER",
+                                                        "session_token": agent_token}}})
         result = json.loads(resp["result"]["content"][0]["text"])
         self.assertTrue(result["accepted"], result)
         engine.step()
@@ -455,14 +470,16 @@ class TestMCPValidation(unittest.TestCase):
     def test_execute_action_forwards_ttl(self):
         engine = fresh_engine()
         mcp = MCPServer(engine)
-        mcp.handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        join = mcp.handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                         "params": {"name": "entrofield_join",
                                    "arguments": {"player_id": "s1", "role": "SEARCHER"}}})
+        s1_token = json.loads(join["result"]["content"][0]["text"])["session_token"]
         spawn = engine.players["s1"].node_id
         resp = mcp.handle_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
                                "params": {"name": "entrofield_execute_action",
                                           "arguments": {"player_id": "s1", "action": "CORDON",
-                                                        "target_node_id": spawn, "ttl_seconds": 7}}})
+                                                        "target_node_id": spawn, "ttl_seconds": 7,
+                                                        "session_token": s1_token}}})
         result = json.loads(resp["result"]["content"][0]["text"])
         self.assertTrue(result["accepted"], result)
         engine.step()
