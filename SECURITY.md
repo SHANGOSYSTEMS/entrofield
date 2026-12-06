@@ -1,11 +1,11 @@
-# Security — Entrofield
+# Security — ENTROFIELD
 
 **Publisher:** AVERIIC SYSTEMS (averiicsystemshub)
 **Contact for security reports:** averiicsystems@gmail.com
 
 ## Deployment model and trust boundary
 
-Entrofield v1.2.0 is a local training simulator, not a hosted service.
+ENTROFIELD v1.2.0 is a local training simulator, not a hosted service.
 
 - The MCP server runs over **stdio**: a child process of the user's own
   MCP client, on the user's own machine. Per the MCP authorization
@@ -29,7 +29,7 @@ Authentication is implemented and detectable in the MCP server code:
 
 ## Authorization (C2B model)
 
-Entrofield applies the C2B authorization distinction —
+ENTROFIELD applies the C2B authorization distinction —
 connectivity is not authorization — per tool call:
 `F = LV ∧ LC ∧ (τ_r > 0) ∧ Q_b`, fail-closed.
 

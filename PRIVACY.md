@@ -1,18 +1,18 @@
-# Privacy Policy — Entrofield
+# Privacy Policy — ENTROFIELD
 
 **Publisher:** AVERIIC SYSTEMS (averiicsystemshub)
 **Author:** Jonathan M. M. Kayomba
 **Contact:** averiicsystems@gmail.com
-**Effective:** 6 December 2026 — Entrofield v1.2.0
+**Effective:** 6 December 2026 — ENTROFIELD v1.2.0
 
 ## Summary
 
-Entrofield collects no personal data. It has no telemetry, no analytics,
+ENTROFIELD collects no personal data. It has no telemetry, no analytics,
 no accounts, no advertising, and no third-party data sharing.
 
 ## What the software processes
 
-Entrofield is a local search-and-rescue training simulator. It runs in
+ENTROFIELD is a local search-and-rescue training simulator. It runs in
 two local modes:
 
 1. **MCP server over stdio** (`python3 entrofield.py --mcp-stdio`): a
@@ -52,7 +52,7 @@ session) ceases to exist when the process ends.
 
 ## Children
 
-Entrofield is a training tool for search-and-rescue volunteers and
+ENTROFIELD is a training tool for search-and-rescue volunteers and
 instructors. It does not target children and collects no data from any
 user, of any age.
 

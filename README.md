@@ -1,12 +1,12 @@
 ![AVERIIC SYSTEMS](assets/banner.png)
 
-# Entrofield
+# ENTROFIELD
 
 **AVERIIC SYSTEMS — Systems engineering and research, Brisbane, Australia.**
 **Author:** Jonathan M. M. Kayomba
 **Version:** 1.2.0
 
-Entrofield is a search-theory training simulator for land/wilderness search and rescue (SAR). It trains search tasking: where to put search effort, and how the probability-of-area (POA) field narrows as areas are swept and cordoned.
+ENTROFIELD is a search-theory training simulator for land/wilderness search and rescue (SAR). It trains search tasking: where to put search effort, and how the probability-of-area (POA) field narrows as areas are swept and cordoned.
 
 It models search under controlled uncertainty on a 320-node dual-layer graph. A simulated missing person (the SUBJECT) behaves according to the scenario profile — stationary by default, or sheltering, wandering, or evasive (training stressor) — while search teams and a search manager use sweeps and cordons to narrow the area where the subject may be.
 
@@ -83,7 +83,7 @@ The subterranean layer is an optional subsurface module (cave rescue, drains, ba
 
 SAR tasking uses three quantities:
 
-- **POA** (probability of area): the probability the subject is in a given area. Entrofield's probability field *is* a POA field.
+- **POA** (probability of area): the probability the subject is in a given area. ENTROFIELD's probability field *is* a POA field.
 - **POD** (probability of detection): the probability of detecting the subject if present, given the search resource and technique.
 - **POS** (probability of success): POS = POA × POD, the basis for prioritising where to search next.
 
@@ -155,7 +155,7 @@ The former web demo is archived at `web/archive/` for reference only — retired
 
 ## Privacy, security, and publisher identity
 
-- **Privacy:** [PRIVACY.md](PRIVACY.md) — Entrofield collects no personal data, has no telemetry, stores nothing to disk, and makes no outbound network calls.
+- **Privacy:** [PRIVACY.md](PRIVACY.md) — ENTROFIELD collects no personal data, has no telemetry, stores nothing to disk, and makes no outbound network calls.
 - **Security and authentication:** [SECURITY.md](SECURITY.md) — authorization model (C2B: connectivity is not authorization), `session_token` issued at join, SEARCH_MANAGER-only lifecycle/scenario tools, and the optional `ENTROFIELD_AUTH_TOKEN` operator token taken from the environment (the MCP-specified credential route for stdio servers).
 - **Publisher identity:** root `pyproject.toml` and `package.json` carry the publisher identity (averiicsystemshub / AVERIIC SYSTEMS, author Jonathan M. M. Kayomba) and the repository URL for cross-checking; `server.json` is the MCP Registry manifest (`io.github.averiicsystemshub/ENTROFIELD`). The `web/play/package.json` manifest is an internal dashboard build tool and is correctly marked private.
 - **Network endpoints:** the core imports no networking modules (enforced by a regression test). The hosts `reactjs.org` and `www.w3.org` appear only as static strings inside the bundled React dashboard (library error text and the SVG namespace identifier); they are never called.

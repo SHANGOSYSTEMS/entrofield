@@ -1,5 +1,5 @@
 """
-Entrofield — Unified Core Simulation Engine, AIP Gateway & MCP Server
+ENTROFIELD — Unified Core Simulation Engine, AIP Gateway & MCP Server
 Author: Jonathan M. M. Kayomba
 Version: 1.2.0 (M8ven findings pass: isolated MCP tool handlers, C2B session authorization, privacy/security documentation, publisher manifests)
 
@@ -28,7 +28,7 @@ Changes in 1.1.0 (local prototype only, 28 November 2026):
   served by server.py. No CDN, no external assets, no Node at run time.
 
 
-Entrofield is a search-theory training simulator for land/wilderness
+ENTROFIELD is a search-theory training simulator for land/wilderness
 search and rescue (SAR), built on dual-layer graph spatial logic. It
 models search under controlled uncertainty: a simulated missing person
 (the SUBJECT) is stationary in v1.0.0 and does not move on its own,
@@ -206,7 +206,7 @@ def _require_str(value: Any, field: str) -> str:
 
 @dataclass
 class SimulationConstants:
-    """Prototype tuning constants for the Entrofield core (v1.0.0).
+    """Prototype tuning constants for the ENTROFIELD core (v1.0.0).
 
     These are documented prototype defaults, not measured or validated
     production values.
@@ -1402,7 +1402,7 @@ class MCPServer:
                 "tools": [
                     {
                         "name": "entrofield_join",
-                        "title": "Join Entrofield Exercise",
+                        "title": "Join ENTROFIELD Exercise",
                         "description": "Register a participant (search team member, subject, search manager, or assessor) in the training simulation. Call this before entrofield_execute_action. Pre-SAR role names (SEEKER/HIDER/COMMANDER/OBSERVER) are accepted as aliases.",
                         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
@@ -1417,7 +1417,7 @@ class MCPServer:
                     },
                     {
                         "name": "entrofield_register",
-                        "title": "Register Entrofield Participant (alias)",
+                        "title": "Register ENTROFIELD Participant (alias)",
                         "description": "Deprecated alias of entrofield_join: register a participant in the training simulation. Prefer entrofield_join.",
                         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
                         "inputSchema": {
@@ -1848,7 +1848,7 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(
         prog="entrofield",
-        description="Entrofield — search-theory training simulator for land/wilderness SAR. "
+        description="ENTROFIELD — search-theory training simulator for land/wilderness SAR. "
                     "Training only: not for live incidents, not validated, not operational.")
     parser.add_argument("--mcp-stdio", action="store_true",
                         help="run the MCP server over stdio (JSON-RPC 2.0)")

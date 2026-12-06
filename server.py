@@ -1,4 +1,4 @@
-"""Entrofield local play server (stdlib only).
+"""ENTROFIELD local play server (stdlib only).
 
 Serves the React dashboard (web/play/) and a small JSON API over one
 shared EntrofieldCoreEngine instance, so every player on the same
@@ -412,7 +412,7 @@ def run_server(engine: EntrofieldCoreEngine, host: str = "0.0.0.0", port: int = 
 
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser(description="Entrofield local play dashboard server.")
+    parser = argparse.ArgumentParser(description="ENTROFIELD local play dashboard server.")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--seed", type=int, default=42)
