@@ -88,7 +88,7 @@ SAR tasking uses three quantities:
 - **POD** (probability of detection): the probability of detecting the subject if present, given the search resource and technique.
 - **POS** (probability of success): POS = POA × POD, the basis for prioritising where to search next.
 
-After an unsuccessful search, SAR doctrine updates POA by the Cooper rule: POAₙ = POAₙ₋₁ × (1 − POD).
+After an unsuccessful search, SAR doctrine updates POA, by the Cooper rule: POAₙ = POAₙ₋₁ × (1 − POD).
 
 **Implemented since 1.1.0:** a sweep (SWEEP) applies the Cooper update — POA inside the radius is multiplied by (1 − POD) and the field renormalises. POD is a scenario parameter (default 0.50, a training default, not a validated detection figure). If a sweep covers the subject's node, a detection roll at probability POD decides whether the subject is found. POS = POA × POD is computed and ranked by the engine (`top_pos`) and shown in the dashboard. A sweep reduces probability; it never proves the subject is not there.
 
@@ -122,7 +122,7 @@ Actions (code names; pre-SAR aliases in brackets, accepted on input):
 - `COMMIT_LOCATION` [`COMMIT`] — end shelter and commit to the current node (prototype semantics, v1.0.0). Cooldown 1 tick.
 - `CORDON` [`LOCK`] — cordon a node: acquire or refresh an exclusive lock lease on it, blocking movement and POA diffusion through it. SEARCHER and SEARCH_MANAGER only. Cooldown 8 ticks.
 
-All actions are validated server-side before queueing: registered participant, valid action, role check first (so a rejection reports the real reason, not a rate-limit), then cooldown, rate limit, adjacency and cordon checks for `RELOCATE`. Role is explicit and required when joining — there is no default role. ASSESSOR observes only and cannot RELOCATE, SWEEP, CORDON, SHELTER or COMMIT_LOCATION. Re-joining with an existing player_id is rejected; remove the participant first. Cooldowns decrement by 1 each tick. TTLs are measured in ticks (`ttl_ticks`; `ttl_seconds` is kept as a legacy alias with the same meaning).
+All actions are validated server-side before queueing: registered participant, valid action, role check first (so a rejection reports the real reason, not a rate-limit), then cooldown, rate limit, adjacency and cordon checks for `RELOCATE`. Role is explicit and required when joining, there is no default role. ASSESSOR observes only and cannot RELOCATE, SWEEP, CORDON, SHELTER or COMMIT_LOCATION. Re-joining with an existing player_id is rejected; remove the participant first. Cooldowns decrement by 1 each tick. TTLs are measured in ticks (`ttl_ticks`; `ttl_seconds` is kept as a legacy alias with the same meaning).
 
 AIP operations: `JOIN`, `ACTION`, `SYNC_TOPOLOGY`, `CHECK_IN`.
 
