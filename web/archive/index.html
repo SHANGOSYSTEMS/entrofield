@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>Entrofield — Search-Theory Training Simulator (archived demo)</title>
+<title>ENTROFIELD — Search-Theory Training Simulator (archived demo)</title>
 <style>
 :root{
   color-scheme: light dark;
@@ -383,7 +383,7 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
   <div class="brand">
     <span class="brand-dot" aria-hidden="true"></span>
     <div>
-      <h1>Entrofield <span>Map System</span></h1>
+      <h1>ENTROFIELD <span>Map System</span></h1>
       <p>Search-Theory Training Simulator · archived demo v1.0.0 — retired, do not use as the product</p>
     </div>
   </div>
@@ -401,7 +401,7 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
   </div>
 </header>
 
-<div class="prototype-banner" style="background:#fff3cd;color:#664d03;border-bottom:1px solid #ffe69c;padding:8px 18px;font-size:14px;text-align:center;" role="note">Archived pre-SAR demo — standalone, not connected to the Entrofield server. Its generator builds its own 370-node map; the server builds 320 nodes / 650 edges.</div>
+<div class="prototype-banner" style="background:#fff3cd;color:#664d03;border-bottom:1px solid #ffe69c;padding:8px 18px;font-size:14px;text-align:center;" role="note">Archived pre-SAR demo — standalone, not connected to the ENTROFIELD server. Its generator builds its own 370-node map; the server builds 320 nodes / 650 edges.</div>
 
 <div class="workspace" id="view-sim">
 
@@ -584,12 +584,12 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
 </div>
 
 <!-- ARCHITECTURE VIEW -->
-<main id="view-arch" hidden aria-label="Entrofield System and Search Theory Brief">
+<main id="view-arch" hidden aria-label="ENTROFIELD System and Search Theory Brief">
   <div class="arch-inner">
 
     <div class="arch-hero">
       <p class="arch-eyebrow">System &amp; Search Theory Brief</p>
-      <h2>Entrofield</h2>
+      <h2>ENTROFIELD</h2>
       <p class="classif">Search-Theory Training Simulator</p>
       <p class="author">Author · <b>Jonathan M. M. Kayomba</b></p>
       <div class="arch-meta">
@@ -602,11 +602,11 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
     <!-- 1 · Core Concept -->
     <section class="arch-section">
       <div class="arch-kicker"><span class="arch-num">01</span><h3>Core Concept &amp; Vision</h3></div>
-      <p class="lede">Entrofield is a <b>search-theory training simulator</b> built on dual-layer graph spatial logic — not a game.</p>
+      <p class="lede">ENTROFIELD is a <b>search-theory training simulator</b> built on dual-layer graph spatial logic — not a game.</p>
       <p class="body">It models search under controlled uncertainty: a <b>Subject</b> — a simulated missing person whose sheltering and evasive movement is a training stressor, not typical lost-person behaviour — moves through spatial ambiguity and the subterranean network, while <b>Search teams</b> and a <b>Search manager</b> use probability-of-area (POA) updates, sweeps, and cordons to narrow the search area.</p>
       <p class="body">The system is a single-process, tick-driven, standard-library-only prototype with three components:</p>
-      <div class="formula">Entrofield = { Search simulation core + Incident interface (AIP) + MCP server over stdio }</div>
-      <div class="layer-stack" aria-label="The three Entrofield components">
+      <div class="formula">ENTROFIELD = { Search simulation core + Incident interface (AIP) + MCP server over stdio }</div>
+      <div class="layer-stack" aria-label="The three ENTROFIELD components">
         <span>Search Simulation Core</span><span class="plus">+</span>
         <span>Incident Interface (AIP)</span><span class="plus">+</span>
         <span>MCP Server (stdio)</span><span class="plus">+</span>
@@ -629,7 +629,7 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
 
       <div class="arch-card">
         <h4>Search Uncertainty — Entropy as a Secondary Readout</h4>
-        <p>Rather than relying on arbitrary timers or static spawn rules, Entrofield tracks search uncertainty with <b>Shannon Entropy</b> H(P<sub>t</sub>), calculated across the live probability-of-area field P<sub>t</sub>. Entropy is a secondary readout, not the tasking method — search managers task by POA, POD, and POS:</p>
+        <p>Rather than relying on arbitrary timers or static spawn rules, ENTROFIELD tracks search uncertainty with <b>Shannon Entropy</b> H(P<sub>t</sub>), calculated across the live probability-of-area field P<sub>t</sub>. Entropy is a secondary readout, not the tasking method — search managers task by POA, POD, and POS:</p>
         <div class="formula">H<sub>min</sub> &lt; H(P<sub>t</sub>) &lt; H<sub>max</sub>
           <small>The belief field must stay inside the entropy band — neither collapsed nor saturated.</small>
         </div>
@@ -761,9 +761,9 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
     <!-- 5 · Status -->
     <section class="arch-section">
       <div class="arch-kicker"><span class="arch-num">05</span><h3>Current Implementation Status</h3></div>
-      <p class="body">The interactive Entrofield map builder &amp; training simulation prototype includes:</p>
+      <p class="body">The interactive ENTROFIELD map builder &amp; training simulation prototype includes:</p>
       <ul class="status-list">
-        <li><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><span><b>Full topology, procedurally assembled</b> — the demo's own 6-zone dual-layer graph, built on demand. Note: this demo's generator builds 370 nodes; the Entrofield server builds 320 nodes / 650 edges.</span></li>
+        <li><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><span><b>Full topology, procedurally assembled</b> — the demo's own 6-zone dual-layer graph, built on demand. Note: this demo's generator builds 370 nodes; the ENTROFIELD server builds 320 nodes / 650 edges.</span></li>
         <li><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><span><b>Live probability mathematics</b> — probability-of-area diffusion and search-uncertainty H(P<sub>t</sub>) calculation on every tick.</span></li>
         <li><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><span><b>Full tasking toolset</b> — sweeps, cordons, field seeding tools, and live node and edge inspection.</span></li>
       </ul>
@@ -773,19 +773,19 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
     </section>
 
     <footer class="arch-foot">
-      Entrofield — System &amp; Search Theory Brief · Jonathan M. M. Kayomba<br>
+      ENTROFIELD — System &amp; Search Theory Brief · Jonathan M. M. Kayomba<br>
       Search-Theory Training Simulator (archived demo)
     </footer>
 
   </div>
 </main>
 
-<main id="view-fw" hidden aria-label="Entrofield Training Method, version 2.0">
+<main id="view-fw" hidden aria-label="ENTROFIELD Training Method, version 2.0">
   <div class="arch-inner">
 
     <div class="arch-hero">
       <p class="arch-eyebrow">Training Method</p>
-      <h2>Entrofield</h2>
+      <h2>ENTROFIELD</h2>
       <p class="classif">Training Method, Problem Statement &amp; Search-Theory Framework</p>
       <p class="author">Author · <b>Jonathan M. M. Kayomba</b></p>
       <div class="arch-meta">
@@ -798,17 +798,17 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
     <!-- 1 · Definition -->
     <section class="arch-section">
       <div class="arch-kicker"><span class="arch-num">01</span><h3>What the Project Is</h3></div>
-      <p class="lede">Entrofield is a <b>search-theory training simulator</b> built on graph-based spatial logic with a probability-of-area field and search-tasking actions.</p>
-      <p class="body">Rather than operating as a monolithic game client or a simple spatial sandbox, Entrofield is a <b>single-process, tick-driven prototype with three components</b> synchronized through one deterministic state loop:</p>
-      <div class="formula">Entrofield = { Search simulation core + Incident interface (AIP) + MCP server over stdio }</div>
-      <div class="layer-stack" aria-label="The three Entrofield components">
+      <p class="lede">ENTROFIELD is a <b>search-theory training simulator</b> built on graph-based spatial logic with a probability-of-area field and search-tasking actions.</p>
+      <p class="body">Rather than operating as a monolithic game client or a simple spatial sandbox, ENTROFIELD is a <b>single-process, tick-driven prototype with three components</b> synchronized through one deterministic state loop:</p>
+      <div class="formula">ENTROFIELD = { Search simulation core + Incident interface (AIP) + MCP server over stdio }</div>
+      <div class="layer-stack" aria-label="The three ENTROFIELD components">
         <span>Search Simulation Core</span><span class="plus">+</span>
         <span>Incident Interface (AIP)</span><span class="plus">+</span>
         <span>MCP Server (stdio)</span><span class="plus">+</span>
         <span>Training Scenario Builder</span><span class="plus">+</span>
         <span>State Deltas &amp; Telemetry</span>
       </div>
-      <p class="body">At its core, Entrofield models <b>search under controlled uncertainty</b>. Instead of tracking a subject purely through static line-of-sight or deterministic coordinate checks, the engine maintains a <b>live probability-of-area field (P<sub>t</sub>)</b> across a dual-layer graph, governing how search uncertainty spreads, decays, and narrows in real time.</p>
+      <p class="body">At its core, ENTROFIELD models <b>search under controlled uncertainty</b>. Instead of tracking a subject purely through static line-of-sight or deterministic coordinate checks, the engine maintains a <b>live probability-of-area field (P<sub>t</sub>)</b> across a dual-layer graph, governing how search uncertainty spreads, decays, and narrows in real time.</p>
       <div class="formula">G = (V, E, L)
         <small>V — vertices &nbsp;·&nbsp; E — edges &nbsp;·&nbsp; L — layers &nbsp;·&nbsp; P<sub>t</sub> — the live probability-of-area field carried across the graph</small>
       </div>
@@ -817,7 +817,7 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
     <!-- 2 · Applications -->
     <section class="arch-section">
       <div class="arch-kicker"><span class="arch-num">02</span><h3>What It Is Used For</h3></div>
-      <p class="body">Entrofield supports search-theory training across three areas.</p>
+      <p class="body">ENTROFIELD supports search-theory training across three areas.</p>
       <div class="vector-grid">
         <article class="vector">
           <h4>Search-Theory Training</h4>
@@ -842,7 +842,7 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
     <!-- 3 · Problems solved -->
     <section class="arch-section">
       <div class="arch-kicker"><span class="arch-num">03</span><h3>Core Problems Solved</h3></div>
-      <p class="body">Traditional search-training exercises frequently break down due to four structural flaws. Entrofield addresses each one directly.</p>
+      <p class="body">Traditional search-training exercises frequently break down due to four structural flaws. ENTROFIELD addresses each one directly.</p>
       <div class="prob-list">
         <article class="prob">
           <h4>Premature Certainty vs. Unsearchable Areas</h4>
@@ -851,7 +851,7 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
             <p>In standard search exercises, a single early find often ends the exercise — or, conversely, a subject that keeps moving creates an exercise with no resolution.</p>
           </div>
           <div class="part s">
-            <span class="plabel">The Entrofield Solution</span>
+            <span class="plabel">The ENTROFIELD Solution</span>
             <p>Search uncertainty is tracked with <b>Shannon Entropy H(P<sub>t</sub>)</b>, kept inside a training band (<b>H<sub>min</sub> &lt; H(P<sub>t</sub>) &lt; H<sub>max</sub></b>). Zone attributes — visibility (α), noise (ν), and probability decay — balance certainty against ambiguity, so the exercise neither ends too early nor stagnates.</p>
           </div>
         </article>
@@ -862,8 +862,8 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
             <p>Conventional training maps rely on uniform geometry that teams quickly memorize, reducing tasking to repetitive route execution.</p>
           </div>
           <div class="part s">
-            <span class="plabel">The Entrofield Solution</span>
-            <p>Entrofield uses a <b>6-zone topology</b> paired with an optional subterranean layer connected via <b>12 vertical access points</b>. Blending dense urban hubs (<b>Z1</b>), false-loop residential sectors (<b>Z3</b>), exposed grids (<b>Z2</b>), transit spines (<b>Z5</b>), and degree-2 chokepoints (<b>Z4</b>) forces search managers into continuous tasking decisions.</p>
+            <span class="plabel">The ENTROFIELD Solution</span>
+            <p>ENTROFIELD uses a <b>6-zone topology</b> paired with an optional subterranean layer connected via <b>12 vertical access points</b>. Blending dense urban hubs (<b>Z1</b>), false-loop residential sectors (<b>Z3</b>), exposed grids (<b>Z2</b>), transit spines (<b>Z5</b>), and degree-2 chokepoints (<b>Z4</b>) forces search managers into continuous tasking decisions.</p>
           </div>
         </article>
         <article class="prob">
@@ -873,7 +873,7 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
             <p>Multi-client training tools are vulnerable to state drift when each client keeps its own copy of the search area.</p>
           </div>
           <div class="part s">
-            <span class="plabel">The Entrofield Solution</span>
+            <span class="plabel">The ENTROFIELD Solution</span>
             <p><b>Single-Process State Authority</b> — S<sub>t+1</sub> = F(S<sub>t</sub>, A<sub>t</sub>, ε). One authoritative simulation holds the state; clients receive state deltas (ΔS), backed by server-side action rate limiting and movement/sweep validation.</p>
           </div>
         </article>
@@ -884,7 +884,7 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
             <p>Tying search rules directly to a specific rendering engine limits reuse and prevents headless simulation testing.</p>
           </div>
           <div class="part s">
-            <span class="plabel">The Entrofield Solution</span>
+            <span class="plabel">The ENTROFIELD Solution</span>
             <p>Complete <b>decoupling of the simulation core from the interface</b>, enabling the same engine to drive the web demo, headless runs, and MCP clients.</p>
           </div>
         </article>
@@ -1059,7 +1059,7 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;b
     </section>
 
     <footer class="arch-foot">
-      Entrofield — Training Method &amp; Specification · Version 2.0<br>
+      ENTROFIELD — Training Method &amp; Specification · Version 2.0<br>
       Jonathan M. M. Kayomba
     </footer>
 
@@ -1982,6 +1982,6 @@ function updateMetrics(){
   document.getElementById('peak-node-density').textContent = (peak * 100).toFixed(1) + '%';
 }
 </script>
-<footer style="text-align:center;padding:24px 16px 32px;color:#6e6e73;font:13px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;">Entrofield — archived pre-SAR standalone browser demo. Not connected to the Entrofield server core; its generator builds its own 370-node map.</footer>
+<footer style="text-align:center;padding:24px 16px 32px;color:#6e6e73;font:13px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;">ENTROFIELD — archived pre-SAR standalone browser demo. Not connected to the ENTROFIELD server core; its generator builds its own 370-node map.</footer>
 </body>
 </html>
